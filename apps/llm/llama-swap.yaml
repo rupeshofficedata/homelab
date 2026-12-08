@@ -1,0 +1,62 @@
+# llama-swap: OpenAI-compatible API that starts llama-server for the requested model and swaps models on demand.
+# The image bundles llama.cpp b7139 built on CUDA 12.4 (checked: GTX 1080, compute capability 6.1, all layers on GPU).
+# Pascal (GTX 10xx) needs CUDA 12 images: never use a CUDA 13 tag.
+# Internal only (ClusterIP): Open WebUI talks to it, nothing is published.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: llama-swap-config, namespace: llm}
+data:
+  config.yaml: |
+    healthCheckTimeout: 300
+    models:
+      "qwen3-8b":
+        name: "Qwen3 8B (Q4_K_M)"
+        # Unload after 15 idle minutes: frees ~6 GB VRAM for Immich ML on the shared 8 GB card.
+        ttl: 900
+        # -ngl 99: all layers on the GPU. -c 8192: 4.5 GB weights + 1.2 GB KV cache fit in 8 GB.
+        cmd: |
+          /app/llama-server --port ${PORT}
+          -m /models/Qwen3-8B-Q4_K_M.gguf
+          -ngl 99 -c 8192 --jinja
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: llama-swap, namespace: llm}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}   # never two copies loading a model at once
+  selector: {matchLabels: {app: llama-swap}}
+  template:
+    metadata:
+      labels: {app: llama-swap}
+      annotations:
+        config-rev: "1"         # bump after editing the ConfigMap, so the pod restarts
+    spec:
+      runtimeClassName: nvidia
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      containers:
+        - name: llama-swap
+          image: ghcr.io/mostlygeek/llama-swap:v173-cuda-b7139
+          command: ["/app/llama-swap"]
+          args: ["-config", "/config/config.yaml", "-listen", ":8080"]
+          ports: [{name: http, containerPort: 8080}]
+          resources:
+            requests: {cpu: 500m, memory: 1Gi}
+            limits: {memory: 8Gi, nvidia.com/gpu: 1}   # one of the 4 GPU time-slices
+          readinessProbe: {tcpSocket: {port: http}, periodSeconds: 10}
+          volumeMounts:
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: models, mountPath: /models, readOnly: true}
+      volumes:
+        - name: config
+          configMap: {name: llama-swap-config}
+        - name: models             # active models on the SSD (fast loading); see README.md
+          hostPath: {path: /var/lib/homelab/models, type: Directory}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: llama-swap, namespace: llm}
+spec:
+  selector: {app: llama-swap}
+  ports: [{name: http, port: 8080, targetPort: http}]

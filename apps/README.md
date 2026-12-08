@@ -10,6 +10,7 @@ apps/
   jellyfin/      movies and shows        (see jellyfin/README.md)
   qbittorrent/   torrent downloads       (see qbittorrent/README.md)
   homepage/      start page with links   (see homepage/README.md)
+  llm/           private AI chat (GPU)   (see llm/README.md)
 ```
 
 ## Rules for every app
