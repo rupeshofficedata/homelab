@@ -1,6 +1,6 @@
 # GPU overlay for Immich (GTX 1080: CUDA machine-learning + NVENC transcoding).
-# TEMPORARY: the new PC has no GPU. At move time delete this file and
-# argocd/apps/nvidia-gpu.yaml (see docs/migrate-to-new-pc.md). Nothing else to edit.
+# Keep it on a PC with an NVIDIA GPU. On a PC without one, delete this file and
+# argocd/apps/nvidia-gpu.yaml (see docs/migrate-to-new-pc.md, step 3b). Nothing else to edit.
 machine-learning:
   controllers:
     main:
@@ -11,7 +11,7 @@ machine-learning:
             # renovate: datasource=docker depName=ghcr.io/immich-app/immich-machine-learning
             tag: v3.4.2-cuda
           env:
-            MACHINE_LEARNING_MODEL_TTL: "60"   # unload idle models after 60s (default 300) so VRAM is freed; 8GB card is shared with the desktop
+            MACHINE_LEARNING_MODEL_TTL: "60"   # unload idle models after 60s (default 300) so VRAM is freed; 8GB card is shared with the LLM (apps/llm)
           resources:
             limits: {nvidia.com/gpu: 1}
 

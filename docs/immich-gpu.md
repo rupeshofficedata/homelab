@@ -234,7 +234,7 @@ Check afterwards: `df -h /` and `kubectl get pods -A` (everything still `Running
 | Pods `Running` but apps slow | Many jobs running at once | Lower concurrency (step 4) |
 | `nvidia-smi` fails in the pod | Toolkit missing or k3s not restarted | Redo step 3b |
 
-## 8. Going back to CPU only (new PC without a GPU)
+## 8. Going back to CPU only (only on a PC without a GPU)
 
 Your data does not need to change. Face and search data live in the database. Transcoded videos live in the library. Only the speed changes.
 
@@ -244,6 +244,6 @@ git commit -m "chore: drop GPU overlay for CPU-only PC"
 git push
 ```
 
-Then in Immich Admin → Video Transcoding set Hardware Acceleration to **Disabled**. Do not install `nvidia-container-toolkit` on the new PC. Lower job concurrency to suit the new CPU.
+Then in Immich Admin → Video Transcoding set Hardware Acceleration to **Disabled**. Do not install `nvidia-container-toolkit` on a PC without a GPU. Lower job concurrency to suit the new CPU.
 
 Check: `kubectl -n immich get pods` shows ML on image `v3.x.x` without `-cuda`.
