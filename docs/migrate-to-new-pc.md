@@ -93,37 +93,44 @@ kubectl -n nextcloud scale deploy --all --replicas=0
 
 ### 6. Restore the data
 
-First restore everything into a scratch folder. This never touches live data.
+First restore everything into a scratch folder. This never touches live data. Put it on the data disk (`/srv`), not in `/var/tmp`: the Immich library is far bigger than the system disk, and on the same disk you can `mv` folders instead of copying them.
 
 ```bash
 export RESTIC_REPOSITORY=/mnt/backup/homelab-restic
 sudo -E restic snapshots
-sudo -E restic restore latest --target /var/tmp/restore    # asks for the restic password
+# each app has its own snapshot: "latest" alone would only restore the newest one
+for app in immich nextcloud vaultwarden; do
+  sudo -E restic restore latest --tag "$app" --target /srv/homelab-restore --verify   # asks for the restic password
+done
 ```
 
 The new cluster named its volume folders itself, so the names differ from the old server. Look at them and copy each restored folder into the matching new one:
 
 ```bash
 ls /srv/homelab/storage          # new folders, e.g. pvc-<id>_immich_immich-library
-find /var/tmp/restore/srv/homelab/storage -maxdepth 1    # restored folders
-sudo rsync -a /var/tmp/restore/srv/homelab/storage/<old immich-library folder>/ /srv/homelab/storage/<new immich-library folder>/
+find /srv/homelab-restore/srv/homelab/storage -maxdepth 1    # restored folders
+sudo rsync -a /srv/homelab-restore/srv/homelab/storage/<old immich-library folder>/ /srv/homelab/storage/<new immich-library folder>/
 ```
 
 Do the same for the Vaultwarden data folder and the Nextcloud app folder (`..._nextcloud_nextcloud-html`). Nextcloud user files go to `/srv/homelab/files`:
 
 ```bash
-sudo rsync -a /var/tmp/restore/srv/homelab/files/ /srv/homelab/files/
+sudo rsync -a /srv/homelab-restore/srv/homelab/files/ /srv/homelab/files/
 ```
 
 Then load each database dump into its running Postgres pod:
 
 ```bash
-dump=$(sudo find /var/tmp/restore -name immich.pgdump)
+dump=$(sudo find /srv/homelab-restore -name immich.pgdump)
 sudo cat "$dump" | kubectl -n immich exec -i immich-postgres-0 -- \
   sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists'
 ```
 
-Repeat with `nextcloud.pgdump` and `nextcloud-postgres-0` in the `nextcloud` namespace. Finally delete the scratch folder: `sudo rm -rf /var/tmp/restore`.
+Repeat with `nextcloud.pgdump` and `nextcloud-postgres-0` in the `nextcloud` namespace. Nextcloud needs three more things:
+
+- A dump holds no database users. Nextcloud logs in as `oc_admin` with the `dbpassword` from the restored `config/config.php`, so give `oc_admin` that password in `nextcloud-postgres-0` (`ALTER ROLE oc_admin PASSWORD '...'`) before you start Nextcloud.
+- If the host name changed, replace it in `config.php` (`trusted_domains` and `overwritehost`).
+- The backup turns on maintenance mode. After step 7, turn it off: `kubectl -n nextcloud exec deploy/nextcloud -c nextcloud -- runuser -u www-data -- php occ maintenance:mode --off`. Finally delete the scratch folder: `sudo rm -rf /srv/homelab-restore`.
 
 ### 7. Start the apps and check
 
