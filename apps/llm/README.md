@@ -25,8 +25,8 @@ A private ChatGPT-style chat that runs on the GTX 1080.
 
 ## Open it
 
-Publish it: `sudo tailscale serve --bg --tcp 3000 tcp://127.0.0.1:30880`.
-Then open `http://<tailscale-ip>:3000` and **create the admin account straight away**: the first account becomes the admin.
+Publish it: `sudo tailscale serve --bg --tcp 8880 tcp://127.0.0.1:30880`.
+Then open `http://<tailscale-ip>:8880` and **create the admin account straight away**: the first account becomes the admin.
 
 ## Add or change a model
 

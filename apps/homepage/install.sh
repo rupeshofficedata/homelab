@@ -35,6 +35,9 @@ stringData:
         - Nextcloud:
             description: Files and sync
             href: https://$host:8443
+        - AI chat:
+            description: Open WebUI (LLM on the GPU)
+            href: http://$ip:8880
         - Vaultwarden:
             description: Passwords
             href: https://$host:8222

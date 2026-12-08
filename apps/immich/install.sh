@@ -25,6 +25,12 @@ create_secret_file "$SECRET_FILE" database_secret
 apply_secret "$SECRET_FILE"
 
 # 2. Storage, database and network entry point
+# With Argo CD (argocd/apps/immich.yaml) the volume, database and chart are deployed from git
+# with the GPU overlay. A helm install here would fight Argo CD, so only do it without Argo CD.
+if kubectl -n argocd get application immich >/dev/null 2>&1; then
+  log "Argo CD manages Immich: secret done, skipping the volume, database and helm install"
+  exit 0
+fi
 run kubectl apply -f "$HERE/pvc.yaml" -f "$HERE/postgres.yaml" -f "$HERE/nodeport.yaml"
 
 # 3. The Immich app itself
