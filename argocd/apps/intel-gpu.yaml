@@ -1,0 +1,27 @@
+# Intel iGPU support for k3s: Intel's GPU device plugin. Pods ask for `gpu.intel.com/i915: 1`
+# and get /dev/dri/renderD128 (Quick Sync) without privileged mode or a hostPath.
+# Used by Jellyfin for video transcoding, so the NVIDIA card keeps its VRAM for Immich ML and the LLM.
+# Delete this file on a PC without an Intel iGPU (or with the iGPU off in the BIOS).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: intel-gpu
+  namespace: argocd
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: default
+  destination: {server: https://kubernetes.default.svc, namespace: kube-system}
+  source:
+    repoURL: https://github.com/intel/intel-device-plugins-for-kubernetes.git
+    targetRevision: v0.37.3
+    path: deployments/gpu_plugin
+    kustomize:
+      patches:
+        # 2 pods may use the iGPU at once: Jellyfin, plus room for its next version during an update.
+        - target: {kind: DaemonSet, name: intel-gpu-plugin}
+          patch: |-
+            - op: add
+              path: /spec/template/spec/containers/0/args/-
+              value: -shared-dev-num=2
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
