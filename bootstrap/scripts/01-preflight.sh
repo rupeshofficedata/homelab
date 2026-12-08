@@ -13,7 +13,10 @@ check() {
 # --- Programs ---------------------------------------------------------------
 # k3s is not in this list: script 05 installs it.
 missing=()
-for program in btrfs chattr findmnt curl git docker helm kubectl age sops gitleaks restic tailscale; do
+# docker is only needed for 02-free-ram.sh (when STOP_CONTAINERS_REGEX is set).
+programs=(chattr findmnt curl git helm kubectl age sops gitleaks restic tailscale)
+if [[ -n $STOP_CONTAINERS_REGEX ]]; then programs+=(docker); fi
+for program in "${programs[@]}"; do
   check "program installed: $program" command -v "$program"
   command -v "$program" >/dev/null || missing+=("$program")
 done
@@ -28,7 +31,7 @@ free_disk_gb=$(df -BG --output=avail "$data_parent" | tail -1 | tr -dc 0-9)
 check "free memory is at least 4096 MB (now $free_ram_mb MB)" test "$free_ram_mb" -ge 4096
 check "swap in use is below 2048 MB (now $swap_used_mb MB)" test "$swap_used_mb" -lt 2048
 check "free disk space on $data_parent is at least 100 GB (now $free_disk_gb GB)" test "$free_disk_gb" -ge 100
-check "$data_parent uses the btrfs filesystem" test "$(findmnt -no FSTYPE -T "$data_parent")" = btrfs
+check "$data_parent uses btrfs, ext4 or xfs" bash -c '[[ $(findmnt -no FSTYPE -T "$1") =~ ^(btrfs|ext4|xfs)$ ]]' _ "$data_parent"
 
 # --- Backup drive -----------------------------------------------------------------
 check "backup drive with label '$BACKUP_LABEL' is plugged in" sudo blkid -L "$BACKUP_LABEL"
