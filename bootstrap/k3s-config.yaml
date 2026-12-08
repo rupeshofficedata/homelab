@@ -1,8 +1,8 @@
-# k3s server config. 05-k3s.sh renders @HOMELAB_ROOT@ from config.env and
+# k3s server config. 05-k3s.sh renders @HOMELAB_ROOT@ and @K3S_DATA_DIR@ from config.env and
 # installs this as /etc/rancher/k3s/config.yaml.
 
-# All cluster state and volumes on /srv (own subvolume, outside snapper).
-data-dir: @HOMELAB_ROOT@/k3s
+# k3s system files (K3S_DATA_DIR, default $HOMELAB_ROOT/k3s). App volumes always under HOMELAB_ROOT.
+data-dir: @K3S_DATA_DIR@
 default-local-storage-path: @HOMELAB_ROOT@/storage
 
 # Not needed: Tailscale (`tailscale serve`) fronts the apps. Saves RAM.

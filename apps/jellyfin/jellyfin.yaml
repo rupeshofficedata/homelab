@@ -1,4 +1,4 @@
-# Jellyfin: media server (CPU transcoding only; GPU is a later, per-machine step).
+# Jellyfin: media server. Transcodes on the Intel iGPU (Quick Sync) via argocd/apps/intel-gpu.yaml.
 # Media is read from the host folder /srv/homelab/media. To use a bigger drive, mount it
 # at that path and nothing else changes. Config and database are a 5Gi volume.
 apiVersion: v1
@@ -21,7 +21,13 @@ spec:
     spec:
       enableServiceLinks: false
       automountServiceAccountToken: false
-      securityContext: {runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000}
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        # Host `render` group: /dev/dri/renderD128 is root:render 0660. The number differs per distro:
+        # check with `getent group render` (Debian HomeLab PC: 992).
+        supplementalGroups: [992]
       containers:
         - name: jellyfin
           image: jellyfin/jellyfin:12.3
@@ -31,7 +37,9 @@ spec:
             capabilities: {drop: [ALL]}
           resources:
             requests: {cpu: 100m, memory: 256Mi}
-            limits: {memory: 2Gi}   # library scans and transcodes are the peaks
+            limits:
+              memory: 2Gi              # library scans and transcodes are the peaks
+              gpu.intel.com/i915: 1    # the Intel iGPU (Quick Sync); see argocd/apps/intel-gpu.yaml
           volumeMounts:
             - {name: config, mountPath: /config}
             - {name: cache, mountPath: /cache}

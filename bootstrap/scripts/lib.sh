@@ -20,6 +20,9 @@
 
 set -euo pipefail
 
+# Debian keeps admin tools (blkid, ...) in /usr/sbin, which is not on a normal user's PATH.
+export PATH="$PATH:/usr/sbin:/sbin"
+
 # --- Where things are ---------------------------------------------------------
 BOOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)   # the bootstrap/ folder
 REPO_DIR=$(dirname "$BOOT_DIR")                             # the top of the repo

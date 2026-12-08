@@ -1,5 +1,5 @@
-# NVIDIA GPU support for k3s (device plugin; k3s already provides the `nvidia` RuntimeClass). TEMPORARY: delete this
-# file when moving to the GPU-less PC. The finalizer removes everything it created.
+# NVIDIA GPU support for k3s (device plugin; k3s already provides the `nvidia` RuntimeClass). Delete this file only
+# on a PC without an NVIDIA GPU. The finalizer removes everything it created.
 # Needs host setup first: nvidia-container-toolkit installed, k3s restarted.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -34,6 +34,6 @@ spec:
                   timeSlicing:
                     resources:
                       - name: nvidia.com/gpu
-                        replicas: 3   # server + ML + one extra so a rolling update can start the new pod before the old one stops
+                        replicas: 4   # Immich server + Immich ML + LLM + one extra so a rolling update can start the new pod before the old one stops
   syncPolicy:
     automated: {prune: true, selfHeal: true}

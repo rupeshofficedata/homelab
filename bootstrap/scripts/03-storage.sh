@@ -7,17 +7,19 @@ source "$(dirname "$0")/lib.sh"
 need findmnt chattr lsblk blkid
 
 data_parent=$(dirname "$HOMELAB_ROOT")
-[[ $(findmnt -no FSTYPE -T "$data_parent") == btrfs ]] || die "$data_parent is not btrfs"
+data_fs=$(findmnt -no FSTYPE -T "$data_parent")
+[[ $data_fs == btrfs || $data_fs == ext4 || $data_fs == xfs ]] || die "$data_parent is $data_fs: use btrfs, ext4 or xfs"
 
 # --- 1. Data folders --------------------------------------------------------------
 #   k3s/      k3s system files
 #   storage/  app volumes (databases, photo library, settings)
 #   media/    movies and shows (Jellyfin reads them)
 #   files/    user files (Nextcloud)
-# "chattr +C" turns off copy-on-write for storage/. This is faster for databases.
+# On btrfs, "chattr +C" turns off copy-on-write for storage/. This is faster for databases.
 # Only NEW files get the setting, so run it while the folder is still empty.
+# ext4 and xfs have no copy-on-write, so there is nothing to turn off.
 run sudo mkdir -p "$HOMELAB_ROOT"/{k3s,storage,media,files}
-run sudo chattr +C "$HOMELAB_ROOT/storage"
+if [[ $data_fs == btrfs ]]; then run sudo chattr +C "$HOMELAB_ROOT/storage"; fi
 
 # --- 2. Empty mount point for the backup drive ---------------------------------------
 # "chattr +i" makes the empty folder read-only. If the drive is unplugged,

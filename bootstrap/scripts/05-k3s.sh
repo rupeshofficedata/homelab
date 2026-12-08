@@ -8,7 +8,7 @@ need curl sed
 # Fill the data folder into the config template, then install it where k3s looks for it.
 config=$(mktemp); installer=$(mktemp)
 trap 'rm -f "$config" "$installer"' EXIT
-sed "s|@HOMELAB_ROOT@|$HOMELAB_ROOT|g" "$BOOT_DIR/k3s-config.yaml" > "$config"
+sed -e "s|@HOMELAB_ROOT@|$HOMELAB_ROOT|g" -e "s|@K3S_DATA_DIR@|$K3S_DATA_DIR|g" "$BOOT_DIR/k3s-config.yaml" > "$config"
 run sudo install -D -m 600 "$config" /etc/rancher/k3s/config.yaml
 
 # Save the installer to a file first, so you can read it before it runs.

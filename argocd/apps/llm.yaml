@@ -1,0 +1,19 @@
+# LLM chat: llama-swap (llama.cpp on the GPU) + Open WebUI. Needs argocd/apps/nvidia-gpu.yaml.
+# prune is OFF: a mistaken commit must never delete the chat history volume.
+# The Secret `open-webui-private` is NOT managed here (created by apps/llm/install.sh).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: llm
+  namespace: argocd
+spec:
+  project: default
+  destination: {server: https://kubernetes.default.svc, namespace: llm}
+  source:
+    repoURL: https://github.com/rupeshofficedata/homelab.git
+    targetRevision: main
+    path: apps/llm
+    directory: {include: "{llama-swap,open-webui}.yaml"}
+  syncPolicy:
+    automated: {prune: false, selfHeal: true}
+    syncOptions: [CreateNamespace=true]
