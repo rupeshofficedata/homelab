@@ -44,7 +44,7 @@ spec:
         - name: data
           persistentVolumeClaim: {claimName: open-webui-data}
 ---
-# Entry point for `tailscale serve --bg --tcp 3000 tcp://127.0.0.1:30880`.
+# Entry point for `tailscale serve --bg --tcp 8880 tcp://127.0.0.1:30880`. (Port 3000 is Grafana.)
 apiVersion: v1
 kind: Service
 metadata: {name: open-webui-nodeport, namespace: llm}
