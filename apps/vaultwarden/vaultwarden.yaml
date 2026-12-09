@@ -32,6 +32,15 @@ spec:
             # Closed after the first account was created. Set "true", push, create the account, set back.
             - {name: SIGNUPS_ALLOWED, value: "false"}
             # No ADMIN_TOKEN on purpose: the /admin panel stays disabled.
+            # Email (password hint, new-device alerts, invites). The secret "smtp" is made by
+            # platform/smtp/install.sh. Optional: without it Vaultwarden runs without email.
+            - {name: SMTP_HOST, valueFrom: {secretKeyRef: {name: smtp, key: host, optional: true}}}
+            - {name: SMTP_PORT, valueFrom: {secretKeyRef: {name: smtp, key: port, optional: true}}}
+            - {name: SMTP_SECURITY, value: force_tls}
+            - {name: SMTP_FROM, valueFrom: {secretKeyRef: {name: smtp, key: from, optional: true}}}
+            - {name: SMTP_FROM_NAME, value: "HomeLab Vaultwarden"}
+            - {name: SMTP_USERNAME, valueFrom: {secretKeyRef: {name: smtp, key: username, optional: true}}}
+            - {name: SMTP_PASSWORD, valueFrom: {secretKeyRef: {name: smtp, key: password, optional: true}}}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: {drop: [ALL]}

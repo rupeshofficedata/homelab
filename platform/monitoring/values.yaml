@@ -27,6 +27,17 @@ grafana:
     existingSecret: grafana-admin   # created by argocd/install.sh from secrets/grafana-admin.enc.yaml
     userKey: admin-user
     passwordKey: admin-password
+  # Email for alerts and "forgot password". The secret "smtp" is made by
+  # platform/smtp/install.sh. Optional: without it Grafana runs without email.
+  envValueFrom:
+    GF_SMTP_ENABLED:      {secretKeyRef: {name: smtp, key: enabled, optional: true}}
+    GF_SMTP_HOST:         {secretKeyRef: {name: smtp, key: host-port, optional: true}}
+    GF_SMTP_USER:         {secretKeyRef: {name: smtp, key: username, optional: true}}
+    GF_SMTP_PASSWORD:     {secretKeyRef: {name: smtp, key: password, optional: true}}
+    GF_SMTP_FROM_ADDRESS: {secretKeyRef: {name: smtp, key: from, optional: true}}
+    GF_SERVER_ROOT_URL:   {secretKeyRef: {name: smtp, key: grafana-url, optional: true}}   # links in emails
+  env:
+    GF_SMTP_FROM_NAME: HomeLab Grafana
   resources:
     requests: {cpu: 50m, memory: 150Mi}
     limits: {memory: 400Mi}
