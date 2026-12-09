@@ -12,42 +12,41 @@ need kubectl sops tailscale python3
 SECRET_FILE=secrets/homepage.enc.yaml
 
 private_settings() {
-  local ip host
+  local ip
   ip=$(tailscale ip -4 | head -n1)
-  host=$(tailnet_name)
   cat <<YAML
 apiVersion: v1
 kind: Secret
 metadata: {name: homepage-private, namespace: homepage}
 stringData:
-  allowed-hosts: "$ip,localhost:30800"
+  allowed-hosts: "$(app_host home),$ip,localhost:30800"
   services.yaml: |
     - Apps:
         - Immich:
             description: Photos
-            href: http://$ip:2283
+            href: https://$(app_host immich)
         - Jellyfin:
             description: Movies and shows
-            href: http://$ip:8096
+            href: https://$(app_host jellyfin)
         - qBittorrent:
             description: Torrent downloads
-            href: http://$ip:8081
+            href: https://$(app_host qbittorrent)
         - Nextcloud:
             description: Files and sync
-            href: https://$host:8443
+            href: https://$(app_host nextcloud)
         - AI chat:
             description: Open WebUI (LLM on the GPU)
             href: http://$ip:8880
         - Vaultwarden:
             description: Passwords
-            href: https://$host:8222
+            href: https://$(app_host vault)
     - Operations:
         - Grafana:
             description: Dashboards and alerts
-            href: http://$ip:3000
+            href: https://$(app_host grafana)
         - Prometheus:
             description: Metrics and queries
-            href: http://$ip:9090
+            href: https://$(app_host prometheus)
         - Argo CD:
             description: "No web page by default. Run: argocd admin dashboard -n argocd --port 8099"
             href: http://localhost:8099

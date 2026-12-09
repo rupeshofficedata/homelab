@@ -13,7 +13,7 @@ private_settings() {
 apiVersion: v1
 kind: Secret
 metadata: {name: vaultwarden-private, namespace: vaultwarden}
-stringData: {domain: "https://$(tailnet_name):8222"}
+stringData: {domain: "https://$(app_host vault)"}
 YAML
 }
 

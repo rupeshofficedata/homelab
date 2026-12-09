@@ -11,7 +11,7 @@ WWW_DATA_UID=33   # the user Nextcloud runs as inside its container
 
 private_settings() {
   local host
-  host=$(tailnet_name)
+  host=$(app_host nextcloud)
   cat <<YAML
 apiVersion: v1
 kind: Secret
@@ -21,7 +21,7 @@ stringData:
   admin-user: admin
   admin-password: "$(random_password)"
   host: "$host"
-  host-port: "$host:8443"
+  host-port: "$host"   # Tailscale Service on 443, no port
 YAML
 }
 
