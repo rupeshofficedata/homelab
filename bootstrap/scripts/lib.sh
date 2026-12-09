@@ -13,6 +13,7 @@
 #   run CMD...              print a command, and run it only when APPLY=1
 #   random_password         print a random password
 #   tailnet_name            print this machine's Tailscale name
+#   app_host NAME           print an app's Tailscale Service name (NAME.tail1234.ts.net)
 #   create_namespace NAME   create a Kubernetes namespace if it is missing
 #   create_secret_file FILE FUNCTION
 #                           encrypt FUNCTION's output into FILE, only if FILE is missing
@@ -68,6 +69,12 @@ random_password() { openssl rand -hex 24; }
 # tailnet_name  Print this machine's Tailscale name, e.g. mypc.tail1234.ts.net
 tailnet_name() {
   tailscale status --json | python3 -c "import json,sys; print(json.load(sys.stdin)['Self']['DNSName'].rstrip('.'))"
+}
+
+# app_host NAME  Print the Tailscale Service name of an app, e.g. immich.tail1234.ts.net
+#                (published with bootstrap/scripts/06-tailscale-services.sh)
+app_host() {
+  local domain; domain=$(tailnet_name); echo "$1.${domain#*.}"
 }
 
 # create_namespace NAME  Create the namespace unless it already exists.
