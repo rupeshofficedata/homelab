@@ -53,7 +53,7 @@ nextcloud_occ() {
 
 # keep_recent TAG MONTHS  Delete old snapshots. Keep 7 daily, 4 weekly and MONTHS monthly ones.
 keep_recent() {
-  restic forget --host "$TAG_HOST" --tag "$1" --keep-daily 7 --keep-weekly 4 --keep-monthly "$2" --prune
+  restic forget --host "$TAG_HOST" --tag "$1" --group-by host,tags --keep-daily 7 --keep-weekly 4 --keep-monthly "$2" --prune
 }
 
 # --- 1. Is the drive there? ----------------------------------------------------------
