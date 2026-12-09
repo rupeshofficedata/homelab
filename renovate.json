@@ -62,6 +62,17 @@
         "backup-first",
         "database"
       ]
+    },
+    {
+      "description": "No major Postgres updates: a new major can't read the old data files. Upgrade by hand with a dump/restore (see docs/migrate-to-new-pc.md).",
+      "matchPackageNames": [
+        "postgres",
+        "ghcr.io/immich-app/postgres"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
     }
   ],
   "kubernetes": {
