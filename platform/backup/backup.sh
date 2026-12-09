@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# backup.sh - the nightly backup. It copies Immich, Vaultwarden and Nextcloud to the
+# backup.sh - the nightly backup. It copies Immich, Vaultwarden, Nextcloud and Jellyfin to the
 # external drive with restic (an encrypted backup tool).
 # install.sh copies it to /usr/local/lib/homelab/. systemd runs it as root every night.
 # Settings come from /etc/homelab/backup.env (written by install.sh).
@@ -9,6 +9,7 @@ source /etc/homelab/backup.env
 # Variables in backup.env:
 #   REPO PASSWORD_FILE KUBECONFIG MOUNT STATE_DIR
 #   IMMICH_LIBRARY_GLOB VAULTWARDEN_DATA_GLOB NEXTCLOUD_APP_GLOB NEXTCLOUD_FILES
+#   JELLYFIN_CONFIG_GLOB (optional: older backup.env files do not have it)
 
 export RESTIC_REPOSITORY=$REPO
 export RESTIC_PASSWORD_FILE=$PASSWORD_FILE
@@ -49,6 +50,13 @@ dump_database() {
 # nextcloud_occ ARGS...  Run Nextcloud's command line tool (occ) inside its pod.
 nextcloud_occ() {
   kubectl -n nextcloud exec deploy/nextcloud -c nextcloud -- su -s /bin/sh www-data -c "php occ $*"
+}
+
+# sqlite_copy SOURCE TARGET  Safe copy of a SQLite database that is in use (SQLite's online backup).
+sqlite_copy() {
+  python3 -I -c 'import sqlite3, sys
+src = sqlite3.connect(sys.argv[1]); dst = sqlite3.connect(sys.argv[2])
+src.backup(dst); dst.close(); src.close()' "$1" "$2"
 }
 
 # keep_recent TAG MONTHS  Delete old snapshots. Keep 7 daily, 4 weekly and MONTHS monthly ones.
@@ -94,12 +102,27 @@ if [[ -n $nextcloud_app ]]; then
   keep_recent nextcloud 12
 fi
 
-# --- 5. Integrity check (Sundays) ----------------------------------------------------
+# --- 5. Jellyfin: users, settings, watch history ------------------------------------
+# Skipped when the app is not installed. Movies and shows are not saved here.
+# The database is in use: save safe copies and leave out the live files and the logs.
+jellyfin_config=$(first_match "${JELLYFIN_CONFIG_GLOB:-/nonexistent}")
+if [[ -n $jellyfin_config ]]; then
+  mkdir -p "$dump_dir/jellyfin-db"
+  for db in "$jellyfin_config"/data/*.db; do
+    [[ -e $db ]] && sqlite_copy "$db" "$dump_dir/jellyfin-db/$(basename "$db")"
+  done
+  restic backup "$jellyfin_config" "$dump_dir/jellyfin-db" --tag jellyfin --host "$TAG_HOST" \
+    --exclude "$jellyfin_config/data/*.db" --exclude "$jellyfin_config/data/*.db-*" \
+    --exclude "$jellyfin_config/log" --exclude "$jellyfin_config/data/transcodes"
+  keep_recent jellyfin 6
+fi
+
+# --- 6. Integrity check (Sundays) ----------------------------------------------------
 # Check the repository structure and read a random 5% of the data.
 # Over many weeks this finds damage without reading everything each time.
 if [[ $(date +%u) == 7 ]]; then restic check --read-data-subset=5%; fi
 
-# --- 6. Record that the backup worked --------------------------------------------------
+# --- 7. Record that the backup worked --------------------------------------------------
 # The .prom file is read by Prometheus. The alert BackupStale fires when it gets old.
 mkdir -p "$STATE_DIR"
 now=$(date +%s)

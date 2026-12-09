@@ -9,9 +9,10 @@ Every night the server copies its important data to the external drive. This pag
 | Immich photos and videos | restic copies the library folder in `/srv/homelab/storage` | Files are copied as they are, while Immich runs |
 | Immich database (albums, faces) | `pg_dump` through `kubectl exec`, saved in the same snapshot | A dump is safe while the database runs. Copying live database files is not. |
 | Vaultwarden (passwords) | `vaultwarden backup` makes a safe copy of the SQLite file, then restic saves the `/data` folder | |
+| Jellyfin users, settings, watch history | A safe copy of `jellyfin.db` (SQLite online backup), then restic saves the config folder without the live database files and logs | Movies and shows are not saved |
 | Nextcloud files and database | Maintenance mode on, `pg_dump`, restic saves app volume, `/srv/homelab/files` and the dump, maintenance mode off | Users cannot write while the backup runs |
 
-**Not saved:** container images and the k3s state (both are rebuilt from git), Jellyfin settings (use Jellyfin's own backup page in its dashboard), qBittorrent settings and downloads.
+**Not saved:** container images and the k3s state (both are rebuilt from git), Jellyfin's movies and shows, qBittorrent settings and downloads.
 
 ## Where it goes
 
@@ -131,6 +132,16 @@ sudo rm -rf "$d"
 4. Delete the scratch namespace and the scratch folder.
 
 You pass when the photos open and the counts match. If a step fails, fix it before you rely on the backup.
+
+### Jellyfin
+
+The live database files are left out of the snapshot. The safe copies sit in a separate `jellyfin-db` folder in the same snapshot. Stop Jellyfin, restore the config folder, then put the copies back:
+
+```bash
+sudo restic restore latest --tag jellyfin --target /srv/homelab-restore
+sudo find /srv/homelab-restore -type d -name jellyfin-db   # the safe copies
+# copy the config folder into the new Jellyfin volume, then the .db files into its data/ folder
+```
 
 ## Restore on a new computer
 
