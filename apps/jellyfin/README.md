@@ -1,6 +1,6 @@
 # apps/jellyfin/
 
-A media server for movies and shows. It uses plain `http` on your tailnet: `http://<tailscale-ip>:8096`.
+A media server for movies and shows, published on your tailnet as `https://jellyfin.<tailnet>.ts.net` (see `docs/tailscale-services.md`).
 
 ## Files
 
@@ -8,7 +8,7 @@ A media server for movies and shows. It uses plain `http` on your tailnet: `http
 |---|---|
 | `jellyfin.yaml` | A 5 Gi volume (settings and database), the Deployment (non-root, no extra privileges, 2 Gi memory limit, the Intel iGPU), the media folder `/srv/homelab/media` mounted **read-only**, and a private NodePort 30096 |
 
-Publish it: `sudo tailscale serve --bg --tcp 8096 tcp://127.0.0.1:30096`.
+Publish it: `bootstrap/scripts/06-tailscale-services.sh` (service `svc:jellyfin`).
 
 ## Where the media goes
 
@@ -16,6 +16,17 @@ The app reads media from the host folder `/srv/homelab/media`. That folder is th
 
 - By default it is a normal folder on the main disk.
 - For a big library, format a separate drive (for example ext4), mount it at `/srv/homelab/media` in `/etc/fstab`, and copy your media in. Nothing in the manifest changes.
+
+- **Extra drives**: mount another drive in a **subfolder**, for example `/srv/homelab/media/old-movies`.
+  Jellyfin sees it as `/media/old-movies`, live (the media mount uses `mountPropagation: HostToContainer`).
+  Use the UUID, `nofail` (the server still boots without the drive) and, if Jellyfin should never change it, `ro`:
+
+  ```fstab
+  # an old NTFS drive full of movies, read-only
+  UUID=<uuid-from-blkid>  /srv/homelab/media/old-movies  ntfs3  ro,nofail,x-systemd.device-timeout=15s,uid=1000,gid=1000,umask=022  0  0
+  ```
+
+  Create the folder first (`sudo install -d -o $USER /srv/homelab/media/old-movies`), then `sudo systemctl daemon-reload && sudo mount -a`.
 
 In Jellyfin: Dashboard, Libraries, add a library and choose the folder `/media` (or a subfolder like `/media/movies`).
 
@@ -52,4 +63,4 @@ Check it works: play a file in the browser at a lower quality, then Dashboard, A
 
 ## Known gaps
 
-- **Settings are not in the nightly backup.** Libraries can be scanned again, but users and watch history cannot. Use Dashboard, Backups (built into Jellyfin) until this is added.
+- **Media files are not backed up** (too big for the backup drive). Settings, users and watch history are: see `platform/backup/`.
