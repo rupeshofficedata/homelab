@@ -74,7 +74,7 @@ The chart has no database. It needs Postgres with the vectorchord extension. The
 
 ## 10. Backup runs from a systemd timer, not a CronJob
 
-The drive is an **automount**: it mounts when something opens the folder. A pod that binds `/mnt/backup` can get the idle trigger or an empty folder, depending on timing. A host service avoids this. `ls /mnt/backup` starts the mount, `restic` and `kubectl` are already on the host, and `Persistent=true` runs the backup after a night when the computer was off.
+The drive is **`noauto`**: it is mounted only while the backup runs, so it is idle (and safe to unplug) the rest of the day. A pod that binds `/mnt/backup` would see an empty folder. A host service avoids this: `backup.sh` mounts the drive and unmounts it at the end, `restic` and `kubectl` are already on the host, and `Persistent=true` runs the backup after a night when the computer was off.
 
 The cost: Argo CD does not manage the job, and the backup alert reads a timestamp file instead of job metrics. Details: [backup-restore.md](backup-restore.md).
 

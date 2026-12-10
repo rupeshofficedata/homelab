@@ -31,9 +31,10 @@ if [[ $APPLY == 1 ]]; then
 fi
 
 # 3. Create the repository on the drive.
-#    "ls" makes the drive mount. Refuse to continue if the drive is not really there.
+#    Mount the drive (it is "noauto": backup.sh mounts it only while it runs).
+#    Refuse to continue if the drive is not really there.
 if [[ $APPLY == 1 ]]; then
-  ls "$BACKUP_MOUNT" >/dev/null
+  mountpoint -q "$BACKUP_MOUNT" || sudo mount "$BACKUP_MOUNT"
   [[ $(findmnt -no FSTYPE -T "$BACKUP_MOUNT" | tail -1) == exfat ]] || die "the drive is not mounted at $BACKUP_MOUNT"
   if ! sudo test -f "$REPO/config"; then
     mkdir -p "$REPO"

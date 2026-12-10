@@ -29,9 +29,13 @@ if mountpoint -q "$BACKUP_MOUNT"; then die "$BACKUP_MOUNT is mounted. Unmount it
 run sudo mkdir -p "$BACKUP_MOUNT"
 run sudo chattr +i "$BACKUP_MOUNT"
 
-# --- 3. Mount the drive automatically --------------------------------------------------
-# automount = the drive mounts the first time something opens the folder.
-# nofail    = the computer still boots if the drive is unplugged.
+# --- 3. Add the drive to /etc/fstab ---------------------------------------------------
+# noauto = never mounted by itself: backup.sh mounts it for the nightly run and unmounts it
+#          after, so the drive is idle (and safe to unplug) the rest of the day.
+#          (An automount would stay mounted forever: Prometheus checks every disk's free
+#          space every 15 s, and each check counts as using the drive.)
+# nofail = the computer still boots if the drive is unplugged.
+# To look at it yourself: sudo mount /mnt/backup ... sudo umount /mnt/backup
 device=$(sudo blkid -L "$BACKUP_LABEL") || die "no drive has the label '$BACKUP_LABEL'"
 uuid=$(sudo blkid -s UUID -o value "$device")
 mounted_at=$(findmnt -rno TARGET -S "UUID=$uuid" || true)
@@ -40,8 +44,7 @@ mounted_at=$(findmnt -rno TARGET -S "UUID=$uuid" || true)
 if grep -q " $BACKUP_MOUNT " /etc/fstab; then
   log "/etc/fstab already has a line for $BACKUP_MOUNT: nothing to add"
 else
-  fstab_line="UUID=$uuid $BACKUP_MOUNT exfat uid=$(id -u),gid=$(id -g),umask=022,nofail,x-systemd.automount,x-systemd.idle-timeout=60 0 0"
+  fstab_line="UUID=$uuid $BACKUP_MOUNT exfat uid=$(id -u),gid=$(id -g),umask=022,noauto,nofail 0 0"
   run sudo sh -c "printf '%s\n' '$fstab_line' >> /etc/fstab"
   run sudo systemctl daemon-reload
-  run sudo systemctl start "$(systemd-escape -p --suffix=automount "$BACKUP_MOUNT")"
 fi

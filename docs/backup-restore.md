@@ -41,11 +41,11 @@ sequenceDiagram
   autonumber
   participant T as systemd timer (02:30)
   participant B as backup.sh (root)
-  participant D as /mnt/backup (automount)
+  participant D as /mnt/backup (noauto)
   participant K as kubectl exec
   participant R as restic repository
   T->>B: start homelab-backup.service
-  B->>D: ls /mnt/backup (starts the mount)
+  B->>D: mount /mnt/backup (unless already mounted)
   alt repository "config" file missing
     D-->>B: empty read-only folder
     Note over B: stop with an error. Nothing is written to the main disk.
@@ -60,16 +60,19 @@ sequenceDiagram
     end
     B->>B: write last-backup-success
   end
+  B->>D: umount (only if this run mounted it)
 ```
 
 ### The drive guard
 
 ```bash
-ls "$MOUNT" >/dev/null 2>&1 || true
+if ! mountpoint -q "$MOUNT"; then
+  mount "$MOUNT" && we_mounted_drive=yes || true
+fi
 [[ -f $REPO/config ]] || fail "backup repository not found at $REPO (is the drive plugged in?)"
 ```
 
-Opening the folder starts the automount. A real restic repository contains a file named `config`. If the drive is missing, the empty folder on the main disk has no such file, and the script stops. As a second layer, `03-storage.sh` made the empty folder read-only (`chattr +i`).
+The drive is `noauto` in `/etc/fstab`, so the script mounts it (and unmounts it at the end, only if it made the mount: a mount you made by hand to look at the drive is left alone). Without the automount, the drive does not stay mounted all day. A real restic repository contains a file named `config`. If the drive is missing, the empty folder on the main disk has no such file, and the script stops. As a second layer, `03-storage.sh` made the empty folder read-only (`chattr +i`).
 
 ### Keeping old snapshots
 

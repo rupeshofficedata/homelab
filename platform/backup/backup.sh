@@ -20,6 +20,7 @@ TAG_HOST=homelab   # a fixed name keeps "keep the last N" rules stable, even if 
 
 dump_dir=$(mktemp -d -p /var/tmp)    # holds the database dumps until restic has saved them
 nextcloud_is_locked=no
+we_mounted_drive=no                  # unmount at the end only a mount this script made
 
 # Always runs when the script ends, even after an error.
 cleanup() {
@@ -27,6 +28,9 @@ cleanup() {
     nextcloud_occ maintenance:mode --off >/dev/null 2>&1 || true   # never leave Nextcloud locked
   fi
   rm -rf "$dump_dir"
+  if [[ $we_mounted_drive == yes ]]; then
+    sync; umount "$MOUNT" 2>/dev/null || true   # the drive is idle (safe to unplug) until the next run
+  fi
 }
 trap cleanup EXIT
 
@@ -65,10 +69,13 @@ keep_recent() {
 }
 
 # --- 1. Is the drive there? ----------------------------------------------------------
-# Opening the folder makes the automount start. A real backup repository has a file
-# called "config". The empty folder on the main disk does not, so a missing drive
-# stops the backup here and can never fill the main disk.
-ls "$MOUNT" >/dev/null 2>&1 || true
+# The drive is "noauto" in /etc/fstab: it is mounted only while a backup runs, so it is
+# idle the rest of the day. If someone already mounted it, use that mount and leave it.
+# A real backup repository has a file called "config". The empty folder on the main disk
+# does not, so a missing drive stops the backup here and can never fill the main disk.
+if ! mountpoint -q "$MOUNT"; then
+  mount "$MOUNT" && we_mounted_drive=yes || true
+fi
 [[ -f $REPO/config ]] || fail "backup repository not found at $REPO (is the drive plugged in?)"
 
 # --- 2. Immich: photo library + database ---------------------------------------------

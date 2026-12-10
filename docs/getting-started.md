@@ -277,7 +277,7 @@ systemctl list-timers homelab-backup.timer --no-pager
 A backup you have never restored is only a hope. Follow the restore drill in [backup-restore.md](backup-restore.md#restore-drill).
 
 - [ ] Restore drill passed
-- [ ] Reboot test: after a reboot, k3s, the `/mnt/backup` automount and Tailscale all start by themselves, and the apps answer on the tailnet
+- [ ] Reboot test: after a reboot, k3s and Tailscale start by themselves (the backup drive stays unmounted until the 02:30 backup), and the apps answer on the tailnet
 
 ## Done when
 

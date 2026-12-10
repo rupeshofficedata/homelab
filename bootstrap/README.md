@@ -59,7 +59,7 @@ The app scripts in `apps/` and `platform/backup/` use the same functions, so the
 
 - **`chattr +C` on `storage/`** turns off copy-on-write for new files. That is better for databases. Run it while the folder is empty, because only new files get it.
 - **`chattr +i` on `/mnt/backup`** makes the empty folder read-only. If the drive is unplugged, a backup cannot write to the main disk. The drive mounts over it normally.
-- **`x-systemd.automount,nofail` in `/etc/fstab`** mounts the drive the first time something opens it, and never stops the computer from booting.
+- **`noauto,nofail` in `/etc/fstab`**: the backup drive is mounted only while the nightly backup runs (`backup.sh` mounts and unmounts it), and it never stops the computer from booting. To look at it: `sudo mount /mnt/backup`, then `sudo umount /mnt/backup`.
 - **A separate kubeconfig** (`~/.kube/homelab`) leaves your normal `~/.kube/config` untouched.
 
 ## Undo
