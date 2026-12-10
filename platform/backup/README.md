@@ -3,7 +3,7 @@
 The nightly encrypted backup of Immich, Vaultwarden, Nextcloud and Jellyfin's settings to the external drive, using restic.
 
 > [!NOTE]
-> This is a **systemd timer** on the host, not a Kubernetes CronJob. `restic` and `kubectl` run on the host, which avoids mount problems with the automount drive. The reason is in [decisions.md](../../docs/decisions.md#10-backup-runs-from-a-systemd-timer-not-a-cronjob).
+> This is a **systemd timer** on the host, not a Kubernetes CronJob. `restic` and `kubectl` run on the host, which mounts the drive only while the backup runs. The reason is in [decisions.md](../../docs/decisions.md#10-backup-runs-from-a-systemd-timer-not-a-cronjob).
 
 ## Files
 
@@ -18,12 +18,13 @@ The nightly encrypted backup of Immich, Vaultwarden, Nextcloud and Jellyfin's se
 
 ```mermaid
 flowchart TD
-  a["ls /mnt/backup<br/>(starts the automount)"] --> b{"repository<br/>'config' file there?"}
+  a["mount /mnt/backup<br/>(unless already mounted)"] --> b{"repository<br/>'config' file there?"}
   b -- no --> x["stop: drive missing"]
   b -- yes --> c["Immich: dump + library"] --> d["Vaultwarden: safe copy + data"] --> e["Nextcloud: maintenance on, dump + files, maintenance off"]
   e --> j["Jellyfin: safe copy of the database + config folder"] --> f["Remove old snapshots<br/>(after each app)"] --> g{"Sunday?"}
   g -- yes --> h["restic check (5% of the data)"] --> i["write the success time"]
   g -- no --> i
+  i --> u["unmount the drive<br/>(if this run mounted it)"]
 ```
 
 Vaultwarden, Nextcloud and Jellyfin are skipped if they are not installed.
