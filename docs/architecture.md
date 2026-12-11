@@ -33,8 +33,8 @@ A solid line is data moving. A dotted line is configuration moving. No photos an
 | **Immich** | Photo and video library. Helm chart plus its own Postgres and valkey. |
 | **Nextcloud** | File sync. Own Postgres. |
 | **Vaultwarden** | Password manager. Data in a SQLite file. |
-| **Jellyfin** | Media server. Reads `/srv/homelab/media`. |
-| **qBittorrent** | Torrent client. Saves to `/srv/homelab/media/downloads`, so Jellyfin sees the files. |
+| **Jellyfin** | Media server. Reads `/srv/homelab/data/media`. |
+| **qBittorrent** | Torrent client. Saves to `/srv/homelab/data/torrents` (same filesystem as the library, for hardlinks). |
 | **Homepage** | Start page with links to every app. |
 | **Prometheus and Grafana** | Metrics, graphs and three alerts (see below). |
 | **restic** | Nightly encrypted backup to the external drive. |
@@ -68,15 +68,15 @@ Nextcloud and Vaultwarden use HTTPS because their web apps and phone apps requir
 /srv/homelab/
 ├── k3s/        k3s system files
 ├── storage/    app volumes: photo library, databases, settings   (copy-on-write off)
-├── media/      movies, shows and downloads (Jellyfin, qBittorrent)
+├── data/       media/{movies,tv} and torrents/{movies,tv} (Jellyfin, qBittorrent)
 └── files/      Nextcloud user files
 /mnt/backup     the external drive, mounted when first used        (read-only while empty)
 ```
 
-- **`/srv` is its own btrfs subvolume.** System snapshots of `/` do not include it, so photos cannot make the snapshots grow.
-- **Copy-on-write is off for `storage/`.** This avoids slow, fragmented databases. The cost is that btrfs cannot checksum those files. restic checks the backup instead.
+- **On btrfs, `/srv` is its own subvolume.** System snapshots of `/` do not include it, so photos cannot make the snapshots grow.
+- **On btrfs, copy-on-write is off for `storage/`.** This avoids slow, fragmented databases. The cost is that btrfs cannot checksum those files. restic checks the backup instead.
 - **The empty `/mnt/backup` is read-only.** If the drive is missing, nothing can write to the main disk by mistake.
-- **`media/` and `files/` can be a bigger drive.** Mount the drive at that path and change nothing else.
+- **`data/` and `files/` can be a bigger drive.** Mount the drive at that path and change nothing else.
 
 ## Data flows
 

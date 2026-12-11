@@ -1,6 +1,7 @@
 # qBittorrent: torrent client with a web UI, reachable only over the tailnet.
-# Downloads land in /srv/homelab/media/downloads, which Jellyfin already sees (read-only),
-# so finished files show up in its library. Config is a small PVC on the SSD.
+# Downloads land in /srv/homelab/data/torrents, seen in the pod as /data/torrents.
+# Same path as Radarr/Sonarr will use (TRaSH Guides layout), so finished files can be
+# hardlinked into /data/media without copying. Config is a small PVC on the SSD.
 # No inbound peer port is exposed: it still downloads, just with fewer peers.
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -41,13 +42,14 @@ spec:
             limits: {memory: 1Gi}
           volumeMounts:
             - {name: config, mountPath: /config}
-            - {name: downloads, mountPath: /downloads}
+            - {name: torrents, mountPath: /data/torrents}
           readinessProbe: {tcpSocket: {port: 8081}, periodSeconds: 10}
       volumes:
         - name: config
           persistentVolumeClaim: {claimName: qbittorrent-config}
-        - name: downloads
-          hostPath: {path: /srv/homelab/media/downloads, type: DirectoryOrCreate}
+        # Directory: if the media drive is missing, the pod waits instead of filling the main disk.
+        - name: torrents
+          hostPath: {path: /srv/homelab/data/torrents, type: Directory}
 ---
 # Entry point for `tailscale serve --bg --tcp 8081 tcp://127.0.0.1:30081`. The app listens on 8081 too:
 # qBittorrent rejects requests whose Host port differs from its own, so the ports must match.

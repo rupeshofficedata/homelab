@@ -29,7 +29,7 @@ Settings you may want to change (data folder, drive label, mount point) are in `
 
 You need:
 
-- A Linux computer with the **btrfs** filesystem under `/srv`, at least 4 GB of free memory and 100 GB of free disk.
+- A Linux computer with **btrfs, ext4 or xfs** under `/srv`, at least 4 GB of free memory and 100 GB of free disk.
 - An external drive for backups, formatted as **exFAT**, with a filesystem label (default label: `homelab-backup`).
 - A free [Tailscale](https://tailscale.com) account.
 - A copy of this repo (`git clone`).

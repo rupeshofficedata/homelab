@@ -1,6 +1,7 @@
 # Jellyfin: media server. Transcodes on the Intel iGPU (Quick Sync) via argocd/apps/intel-gpu.yaml.
-# Media is read from the host folder /srv/homelab/media. To use a bigger drive, mount it
-# at that path and nothing else changes. Config and database are a 5Gi volume.
+# Media is read from the host folder /srv/homelab/data/media (libraries /media/movies and /media/tv).
+# To use a bigger drive, mount it at /srv/homelab/data and nothing else changes.
+# Config and database are a 5Gi volume.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata: {name: jellyfin-config, namespace: jellyfin}
@@ -44,7 +45,7 @@ spec:
             - {name: config, mountPath: /config}
             - {name: cache, mountPath: /cache}
             # Jellyfin never writes to your media. HostToContainer: a drive mounted inside
-            # /srv/homelab/media later (or after a reboot) shows up without restarting the pod.
+            # /srv/homelab/data/media later (or after a reboot) shows up without restarting the pod.
             - {name: media, mountPath: /media, readOnly: true, mountPropagation: HostToContainer}
           readinessProbe: {httpGet: {path: /health, port: 8096}, periodSeconds: 10}
           livenessProbe: {httpGet: {path: /health, port: 8096}, periodSeconds: 30, failureThreshold: 5}
@@ -54,7 +55,9 @@ spec:
         - name: cache
           emptyDir: {sizeLimit: 5Gi}   # transcode temp files; lost on restart, which is fine
         - name: media
-          hostPath: {path: /srv/homelab/media, type: Directory}
+          # Directory (not DirectoryOrCreate): if the media drive is missing, the pod waits
+          # instead of starting with an empty library.
+          hostPath: {path: /srv/homelab/data/media, type: Directory}
 ---
 # Entry point for `tailscale serve --bg --tcp 8096 tcp://127.0.0.1:30096`.
 apiVersion: v1

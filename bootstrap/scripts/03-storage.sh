@@ -13,12 +13,19 @@ data_fs=$(findmnt -no FSTYPE -T "$data_parent")
 # --- 1. Data folders --------------------------------------------------------------
 #   k3s/      k3s system files
 #   storage/  app volumes (databases, photo library, settings)
-#   media/    movies and shows (Jellyfin reads them)
+#   data/     media/{movies,tv} (Jellyfin reads them) and torrents/{movies,tv} (qBittorrent
+#             writes them). One folder, so downloads can be hardlinked into the library.
+#             A big media drive is mounted here (see apps/jellyfin/README.md).
 #   files/    user files (Nextcloud)
 # On btrfs, "chattr +C" turns off copy-on-write for storage/. This is faster for databases.
 # Only NEW files get the setting, so run it while the folder is still empty.
 # ext4 and xfs have no copy-on-write, so there is nothing to turn off.
-run sudo mkdir -p "$HOMELAB_ROOT"/{k3s,storage,media,files}
+run sudo mkdir -p "$HOMELAB_ROOT"/{k3s,storage,files}
+# Skip data/ when a drive is mounted there: never write onto it.
+if ! mountpoint -q "$HOMELAB_ROOT/data"; then
+  run sudo mkdir -p "$HOMELAB_ROOT"/data/{media,torrents}/{movies,tv}
+  run sudo chown -R "$(id -u):$(id -g)" "$HOMELAB_ROOT/data"
+fi
 if [[ $data_fs == btrfs ]]; then run sudo chattr +C "$HOMELAB_ROOT/storage"; fi
 
 # --- 2. Empty mount point for the backup drive ---------------------------------------
