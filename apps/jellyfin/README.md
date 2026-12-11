@@ -6,29 +6,40 @@ A media server for movies and shows, published on your tailnet as `https://jelly
 
 | File | What it does |
 |---|---|
-| `jellyfin.yaml` | A 5 Gi volume (settings and database), the Deployment (non-root, no extra privileges, 2 Gi memory limit, the Intel iGPU), the media folder `/srv/homelab/media` mounted **read-only**, and a private NodePort 30096 |
+| `jellyfin.yaml` | A 5 Gi volume (settings and database), the Deployment (non-root, no extra privileges, 2 Gi memory limit, the Intel iGPU), the media folder `/srv/homelab/data/media` mounted **read-only** at `/media`, and a private NodePort 30096 |
 
 Publish it: `bootstrap/scripts/06-tailscale-services.sh` (service `svc:jellyfin`).
 
 ## Where the media goes
 
-The app reads media from the host folder `/srv/homelab/media`. That folder is the only agreement between the app and the machine:
+The app reads media from the host folder `/srv/homelab/data/media`. It uses the
+[TRaSH Guides](https://trash-guides.info/File-and-Folder-Structure/) layout, shared with qBittorrent
+(and later Radarr/Sonarr):
 
-- By default it is a normal folder on the main disk.
-- For a big library, format a separate drive (for example ext4), mount it at `/srv/homelab/media` in `/etc/fstab`, and copy your media in. Nothing in the manifest changes.
+```
+/srv/homelab/data           one filesystem, so downloads can be hardlinked into the library
+├── media/movies            Jellyfin library "Movies"  (/media/movies in the pod)
+├── media/tv                Jellyfin library "Shows"   (/media/tv in the pod)
+├── torrents/movies         qBittorrent downloads      (/data/torrents in its pod)
+└── torrents/tv
+```
 
-- **Extra drives**: mount another drive in a **subfolder**, for example `/srv/homelab/media/old-movies`.
-  Jellyfin sees it as `/media/old-movies`, live (the media mount uses `mountPropagation: HostToContainer`).
-  Use the UUID, `nofail` (the server still boots without the drive) and, if Jellyfin should never change it, `ro`:
+- By default it is a normal folder on the main disk (`bootstrap/scripts/03-storage.sh` creates it).
+- For a big library, format a separate drive as ext4 and mount it at `/srv/homelab/data`. Nothing in the
+  manifests changes. Use the UUID and `nofail` (the server still boots without the drive):
 
   ```fstab
-  # an old NTFS drive full of movies, read-only
-  UUID=<uuid-from-blkid>  /srv/homelab/media/old-movies  ntfs3  ro,nofail,x-systemd.device-timeout=15s,uid=1000,gid=1000,umask=022  0  0
+  # media drive (ext4)
+  UUID=<uuid-from-blkid>  /srv/homelab/data  ext4  defaults,noatime,nofail,x-systemd.device-timeout=15s  0  2
   ```
 
-  Create the folder first (`sudo install -d -o $USER /srv/homelab/media/old-movies`), then `sudo systemctl daemon-reload && sudo mount -a`.
+  Then create the four folders on it, owned by your user. If the drive is missing, Jellyfin and qBittorrent
+  wait (`hostPath` type `Directory`) instead of starting with an empty library or filling the main disk.
+- **Naming:** Jellyfin matches best with `Movie Name (Year)/Movie Name (Year).mkv` and
+  `Show Name (Year)/Season 01/Show Name S01E01.mkv`. Radarr and Sonarr can rename for you.
+- The media mount uses `mountPropagation: HostToContainer`, so a drive mounted later shows up without a restart.
 
-In Jellyfin: Dashboard, Libraries, add a library and choose the folder `/media` (or a subfolder like `/media/movies`).
+In Jellyfin: Dashboard, Libraries: **Movies** = `/media/movies`, **Shows** = `/media/tv`.
 
 ## Hardware transcoding (Intel iGPU)
 

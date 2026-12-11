@@ -12,7 +12,7 @@ A torrent client with a web page, reachable only on your tailnet.
 
 ## Facts
 
-- **Downloads** go to `/srv/homelab/media/downloads` (a host folder). Jellyfin mounts the folder above it read-only, so finished files appear in its library.
+- **Downloads** go to `/srv/homelab/data/torrents` (a host folder), seen in the pod as `/data/torrents`. Set the save path in Tools, Options, Downloads to `/data/torrents` (or `/data/torrents/movies` and `/data/torrents/tv` per category). Layout: see `apps/jellyfin/README.md`.
 - **Address:** `http://<tailscale-ip>:8081`. Publish it with `sudo tailscale serve --bg --tcp 8081 tcp://127.0.0.1:30081`.
 - **Login:** the user is `admin`. On first start qBittorrent prints a one-time password in the pod log (`kubectl -n qbittorrent logs deploy/qbittorrent`). Set a permanent password in Tools, Options, WebUI.
 - **Limits:**

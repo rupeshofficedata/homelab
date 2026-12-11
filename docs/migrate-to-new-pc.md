@@ -53,7 +53,7 @@ The repo has every manifest. The key is the only thing it does not have.
 
 Plug in the drive. Then run the scripts from [getting-started.md](getting-started.md): `01-preflight.sh`, `03-storage.sh` and `05-k3s.sh`. Skip `04-secrets.sh`. Skip `02-free-ram.sh` unless you need it.
 
-If you have a separate big drive for media and files, mount it at `/srv/homelab/media` and `/srv/homelab/files` (in `/etc/fstab`) before you start the apps. No manifest changes are needed.
+If you have a separate big drive for media and files, mount it at `/srv/homelab/data` and `/srv/homelab/files` (in `/etc/fstab`) before you start the apps. No manifest changes are needed.
 
 ### 3b. GPU: keep it or drop it
 
