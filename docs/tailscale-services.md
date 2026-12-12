@@ -30,6 +30,8 @@ run `bootstrap/scripts/06-tailscale-services.sh` there and the phone apps keep w
        "svc:vault": ["tag:homelab"], "svc:jellyfin": ["tag:homelab"],
        "svc:qbittorrent": ["tag:homelab"], "svc:grafana": ["tag:homelab"],
        "svc:prometheus": ["tag:homelab"], "svc:home": ["tag:homelab"],
+       "svc:seerr": ["tag:homelab"], "svc:radarr": ["tag:homelab"],
+       "svc:sonarr": ["tag:homelab"], "svc:prowlarr": ["tag:homelab"],
      },
    },
    ```

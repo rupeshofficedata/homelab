@@ -1,0 +1,43 @@
+# FlareSolverr: a headless browser that gets past Cloudflare checks for Prowlarr.
+# Only Prowlarr uses it (http://flaresolverr.arr:8191). No NodePort: not reachable from outside.
+# Keeps nothing on disk, so no volume.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: flaresolverr, namespace: arr}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: flaresolverr}}
+  template:
+    metadata: {labels: {app: flaresolverr}}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext: {runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000}
+      containers:
+        - name: flaresolverr
+          image: ghcr.io/flaresolverr/flaresolverr:v3.5.2
+          env:
+            - {name: TZ, value: Asia/Kolkata}
+            - {name: LOG_LEVEL, value: info}
+          ports: [{containerPort: 8191}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {memory: 1Gi}
+          volumeMounts:
+            - {name: shm, mountPath: /dev/shm}   # Chrome needs more shared memory than the default 64 MB
+          readinessProbe: {tcpSocket: {port: 8191}, periodSeconds: 10}
+      volumes:
+        - name: shm
+          emptyDir: {medium: Memory, sizeLimit: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: flaresolverr, namespace: arr}
+spec:
+  selector: {app: flaresolverr}
+  ports:
+    - {port: 8191, targetPort: 8191}
