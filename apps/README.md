@@ -9,6 +9,7 @@ apps/
   vaultwarden/   password manager        (see vaultwarden/README.md)
   jellyfin/      movies and shows        (see jellyfin/README.md)
   qbittorrent/   torrent downloads       (see qbittorrent/README.md)
+  arr/           requests and downloads  (see arr/README.md)
   homepage/      start page with links   (see homepage/README.md)
   llm/           private AI chat (GPU)   (see llm/README.md)
 ```

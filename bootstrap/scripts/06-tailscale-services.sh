@@ -22,6 +22,10 @@ SERVICES=(
   "grafana      30300"
   "prometheus   30900"
   "home         30800"
+  "seerr        30055"
+  "radarr       30787"
+  "sonarr       30989"
+  "prowlarr     30969"
   # "chat       30880"   # Open WebUI: the first sign-up becomes admin, publish when you can sign up at once
 )
 

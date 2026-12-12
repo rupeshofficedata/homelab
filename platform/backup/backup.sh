@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# backup.sh - the nightly backup. It copies Immich, Vaultwarden, Nextcloud and Jellyfin to the
+# backup.sh - the nightly backup. It copies Immich, Vaultwarden, Nextcloud, Jellyfin and the arr apps to the
 # external drive with restic (an encrypted backup tool).
 # install.sh copies it to /usr/local/lib/homelab/. systemd runs it as root every night.
 # Settings come from /etc/homelab/backup.env (written by install.sh).
@@ -9,7 +9,7 @@ source /etc/homelab/backup.env
 # Variables in backup.env:
 #   REPO PASSWORD_FILE KUBECONFIG MOUNT STATE_DIR
 #   IMMICH_LIBRARY_GLOB VAULTWARDEN_DATA_GLOB NEXTCLOUD_APP_GLOB NEXTCLOUD_FILES
-#   JELLYFIN_CONFIG_GLOB (optional: older backup.env files do not have it)
+#   JELLYFIN_CONFIG_GLOB ARR_CONFIG_GLOB (optional: older backup.env files do not have them)
 
 export RESTIC_REPOSITORY=$REPO
 export RESTIC_PASSWORD_FILE=$PASSWORD_FILE
@@ -124,12 +124,34 @@ if [[ -n $jellyfin_config ]]; then
   keep_recent jellyfin 6
 fi
 
-# --- 6. Integrity check (Sundays) ----------------------------------------------------
+# --- 6. Arr apps: Radarr, Sonarr, Prowlarr, Seerr settings and history ---------------
+# Skipped when the apps are not installed. Each app has its own config volume.
+# Same idea as Jellyfin: safe copies of the databases, then the folders without the live
+# database files, the logs, the poster cache and the apps' own zip backups.
+mapfile -t arr_configs < <(compgen -G "${ARR_CONFIG_GLOB:-/nonexistent}" || true)
+if (( ${#arr_configs[@]} )); then
+  arr_excludes=()
+  for dir in "${arr_configs[@]}"; do
+    app=${dir##*_arr_}   # e.g. radarr-config
+    mkdir -p "$dump_dir/arr-db/$app"
+    for db in "$dir"/*.db "$dir"/db/*.sqlite3; do
+      [[ -e $db && $(basename "$db") != logs.db ]] && sqlite_copy "$db" "$dump_dir/arr-db/$app/$(basename "$db")"
+    done
+    # Anchored to the app folder, so the safe copies in $dump_dir are kept.
+    for x in "*.db" "*.db-*" "db/*.sqlite3*" logs MediaCover Backups cache; do
+      arr_excludes+=(--exclude "$dir/$x")
+    done
+  done
+  restic backup "${arr_configs[@]}" "$dump_dir/arr-db" --tag arr --host "$TAG_HOST" "${arr_excludes[@]}"
+  keep_recent arr 6
+fi
+
+# --- 7. Integrity check (Sundays) ----------------------------------------------------
 # Check the repository structure and read a random 5% of the data.
 # Over many weeks this finds damage without reading everything each time.
 if [[ $(date +%u) == 7 ]]; then restic check --read-data-subset=5%; fi
 
-# --- 7. Record that the backup worked --------------------------------------------------
+# --- 8. Record that the backup worked --------------------------------------------------
 # The .prom file is read by Prometheus. The alert BackupStale fires when it gets old.
 mkdir -p "$STATE_DIR"
 now=$(date +%s)

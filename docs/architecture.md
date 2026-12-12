@@ -35,6 +35,7 @@ A solid line is data moving. A dotted line is configuration moving. No photos an
 | **Vaultwarden** | Password manager. Data in a SQLite file. |
 | **Jellyfin** | Media server. Reads `/srv/homelab/data/media`. |
 | **qBittorrent** | Torrent client. Saves to `/srv/homelab/data/torrents` (same filesystem as the library, for hardlinks). |
+| **Arr stack** | Seerr (family requests), Radarr (movies), Sonarr (TV and anime), Prowlarr (torrent sites), FlareSolverr. Radarr and Sonarr see the whole `/srv/homelab/data`, so imports are hardlinks. |
 | **Homepage** | Start page with links to every app. |
 | **Prometheus and Grafana** | Metrics, graphs and three alerts (see below). |
 | **restic** | Nightly encrypted backup to the external drive. |
@@ -58,6 +59,10 @@ Step 3 is the key to privacy. The NodePort only listens on `127.0.0.1`, so the h
 | Grafana | `http://<tailscale-ip>:3000` | 30300 |
 | Prometheus | `http://<tailscale-ip>:9090` | 30900 |
 | Nextcloud | `https://<name>.ts.net:8443` | 30443 |
+| Seerr | `https://seerr.<tailnet>.ts.net` | 30055 |
+| Radarr | `https://radarr.<tailnet>.ts.net` | 30787 |
+| Sonarr | `https://sonarr.<tailnet>.ts.net` | 30989 |
+| Prowlarr | `https://prowlarr.<tailnet>.ts.net` | 30969 |
 | Vaultwarden | `https://<name>.ts.net:8222` | 30222 |
 
 Nextcloud and Vaultwarden use HTTPS because their web apps and phone apps require it.
