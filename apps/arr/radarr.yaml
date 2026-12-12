@@ -26,6 +26,8 @@ spec:
           image: lscr.io/linuxserver/radarr:7.0.3.10918-ls330
           env:
             - {name: TZ, value: Asia/Kolkata}
+            # LinuxServer images: start the app directly as uid 1000 (no root init step).
+            - {name: LSIO_NON_ROOT_USER, value: "true"}
           ports: [{containerPort: 7878}]
           securityContext:
             allowPrivilegeEscalation: false
@@ -34,10 +36,13 @@ spec:
             requests: {cpu: 50m, memory: 128Mi}
             limits: {memory: 1Gi}
           volumeMounts:
+            - {name: run, mountPath: /run}   # s6 (the image's init) needs a /run owned by the app user
             - {name: config, mountPath: /config}
             - {name: data, mountPath: /data}
           readinessProbe: {tcpSocket: {port: 7878}, periodSeconds: 10}
       volumes:
+        - name: run
+          emptyDir: {medium: Memory, sizeLimit: 64Mi}
         - name: config
           persistentVolumeClaim: {claimName: radarr-config}
         # The whole media drive as ONE mount: downloads (/data/torrents) and library (/data/media)

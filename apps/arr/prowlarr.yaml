@@ -26,6 +26,8 @@ spec:
           image: lscr.io/linuxserver/prowlarr:3.1.0.5799-ls172
           env:
             - {name: TZ, value: Asia/Kolkata}
+            # LinuxServer images: start the app directly as uid 1000 (no root init step).
+            - {name: LSIO_NON_ROOT_USER, value: "true"}
           ports: [{containerPort: 9696}]
           securityContext:
             allowPrivilegeEscalation: false
@@ -34,9 +36,12 @@ spec:
             requests: {cpu: 50m, memory: 128Mi}
             limits: {memory: 512Mi}
           volumeMounts:
+            - {name: run, mountPath: /run}   # s6 (the image's init) needs a /run owned by the app user
             - {name: config, mountPath: /config}
           readinessProbe: {tcpSocket: {port: 9696}, periodSeconds: 10}
       volumes:
+        - name: run
+          emptyDir: {medium: Memory, sizeLimit: 64Mi}
         - name: config
           persistentVolumeClaim: {claimName: prowlarr-config}
 ---
