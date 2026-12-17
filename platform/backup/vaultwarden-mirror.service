@@ -1,0 +1,13 @@
+[Unit]
+Description=Copy the Vaultwarden vault to the 4 TB disk and Google Drive when it changed (restic)
+Wants=network-online.target
+After=network-online.target k3s.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/homelab/vaultwarden-mirror.sh
+# restic needs a cache folder. systemd creates one and sets $CACHE_DIRECTORY.
+CacheDirectory=restic-vw-mirror
+# Run at low priority so the computer stays responsive.
+Nice=10
+IOSchedulingClass=idle

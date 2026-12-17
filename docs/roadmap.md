@@ -43,7 +43,7 @@ A home server you can rebuild from this repo. It keeps photos, files and passwor
 
 ## Ideas for later
 
-- **Offsite backup copy** (for example to object storage). This removes the "two copies in one place" risk.
+- **Offsite backup copy** (for example to object storage). This removes the "two copies in one place" risk. Done for Vaultwarden (Google Drive, every 5 minutes); still open for Immich, Nextcloud and Jellyfin.
 - **Alertmanager** with a receiver (email or chat), so alerts reach you.
 - **Argo CD plugin KSOPS**, so Argo CD can apply encrypted secrets itself.
 - **A VPN sidecar for qBittorrent**, so downloads leave through a VPN.
