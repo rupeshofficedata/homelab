@@ -1,0 +1,10 @@
+[Unit]
+Description=Check the Vaultwarden vault for changes every 5 minutes
+
+[Timer]
+OnCalendar=*:0/5
+# If the computer was off, run once at the next start.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

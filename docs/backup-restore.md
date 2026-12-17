@@ -8,7 +8,7 @@ Every night the server copies its important data to the external drive. This pag
 |---|---|---|
 | Immich photos and videos | restic copies the library folder in `/srv/homelab/storage` | Files are copied as they are, while Immich runs |
 | Immich database (albums, faces) | `pg_dump` through `kubectl exec`, saved in the same snapshot | A dump is safe while the database runs. Copying live database files is not. |
-| Vaultwarden (passwords) | `vaultwarden backup` makes a safe copy of the SQLite file, then restic saves the `/data` folder | |
+| Vaultwarden (passwords) | `vaultwarden backup` makes a safe copy of the SQLite file, then restic saves the `/data` folder | Also every 5 minutes to the 4 TB disk and Google Drive: see [Vaultwarden mirror](#vaultwarden-mirror) |
 | Jellyfin users, settings, watch history | A safe copy of `jellyfin.db` (SQLite online backup), then restic saves the config folder without the live database files and logs | Movies and shows are not saved |
 | Nextcloud files and database | Maintenance mode on, `pg_dump`, restic saves app volume, `/srv/homelab/files` and the dump, maintenance mode off | Users cannot write while the backup runs |
 
@@ -88,11 +88,72 @@ On Sundays the script also runs `restic check --read-data-subset=5%`. It checks 
 
 The alert `BackupStale` fires when the last good backup is older than 26 hours. See [architecture.md](architecture.md#alerts).
 
-## Known weaknesses
+## Vaultwarden mirror
+
+Besides the nightly copy, the vault is saved **within 5 minutes of any change** to two more places
+(how it works: [platform/backup/README.md](../platform/backup/README.md#vaultwarden-mirror-every-5-minutes)):
+
+| Place | Repository | Survives |
+|---|---|---|
+| 4 TB media disk | `/srv/homelab/data/backups/vaultwarden-restic` | the vault's own disk dying |
+| Google Drive | `rclone:gdrive:homelab-vaultwarden-restic` | the whole server and the backup drive (fire, theft) |
+
+Both are encrypted with the restic password. **Keep that password outside the house** (paper, or a second password
+manager), never only inside Vaultwarden: without it the Google copy cannot be opened.
+
+### Restore Vaultwarden from the mirror
+
+```bash
+# From the 4 TB disk:
+m() { sudo restic -r /srv/homelab/data/backups/vaultwarden-restic --password-file /etc/homelab/restic-password "$@"; }
+# Or from Google Drive (on a new computer: install restic + rclone, make the gdrive login as in the README,
+# and put the password in a file):
+# m() { sudo RCLONE_CONFIG=/etc/homelab/rclone.conf restic -r rclone:gdrive:homelab-vaultwarden-restic --password-file /etc/homelab/restic-password "$@"; }
+
+d=/var/tmp/vw-restore
+m snapshots                          # one per change; pick the time you want, or use latest
+m restore latest --target "$d"       # db.sqlite3, rsa_key*, attachments/, sends/ land under $d
+```
+
+Then put them back. Argo CD would restart Vaultwarden at once (self-heal), so pause it first,
+and stop the mirror so it does not run halfway through:
+
+```bash
+export KUBECONFIG=$HOME/.kube/homelab
+sudo systemctl stop vaultwarden-mirror.timer
+kubectl -n argocd patch application vaultwarden --type merge -p '{"spec":{"syncPolicy":{"automated":null}}}'
+kubectl -n vaultwarden scale deploy/vaultwarden --replicas=0
+kubectl -n vaultwarden wait --for=delete pod -l app=vaultwarden --timeout=120s   # the app is really stopped
+
+v=$(sudo sh -c 'ls -d /srv/homelab/storage/*_vaultwarden_vaultwarden-data')
+src=$(sudo find "$d" -name db.sqlite3 -printf '%h\n' | head -1)
+sudo rm -f "$v/db.sqlite3-wal" "$v/db.sqlite3-shm"          # old changes must not be replayed on top
+sudo sh -c 'cp -r "$1"/* "$2"/' _ "$src" "$v"               # the files, not the folder (keeps its owner and mode)
+sudo chown -R 1000:1000 "$v"                                # Vaultwarden runs as user 1000
+
+# Turn Argo's auto-sync back on: it starts Vaultwarden again (replicas 1).
+kubectl -n argocd patch application vaultwarden --type merge -p '{"spec":{"syncPolicy":{"automated":{"prune":false,"selfHeal":true}}}}'
+kubectl -n vaultwarden rollout status deploy/vaultwarden
+sudo systemctl start vaultwarden-mirror.timer
+sudo rm -rf "$d"
+```
+
+Log in on the web vault and check that the newest item is there.
+
+### Last resort: export from a phone or browser
+
+Every Bitwarden app keeps an encrypted copy of the vault. If every backup is gone:
+
+1. **Keep that device away from the server first.** If it syncs with an empty or new server, it can log out and drop its copy.
+2. Unlock it (works offline) → Settings → Vault → **Export vault** (`.json`).
+3. On a fresh Vaultwarden, create the account again and **Import** the file.
+
+You lose attachments, Sends and the two-step login setup, and every device has to log in again.
+
 
 | Risk | Why | What helps |
 |---|---|---|
-| **Two copies, one place** | The live data and the drive are in the same room | Add an offsite copy (on the [roadmap](roadmap.md)). Until then, keep irreplaceable files somewhere else too. |
+| **Two copies, one place** | The live data and the drive are in the same room | Vaultwarden has an offsite copy in Google Drive ([mirror](#vaultwarden-mirror)). For the rest, add an offsite copy (on the [roadmap](roadmap.md)). Until then, keep irreplaceable files somewhere else too. |
 | **exFAT has no journal** | Unplugging during a write can damage the repository | Eject with `sudo umount /mnt/backup`. The weekly `restic check` finds damage. Use ext4 if you can. |
 | **A copy of the age key on the same drive** | Anyone who holds the drive can read it, and you lose it with the drive | Also keep a copy in a password manager |
 | **restic password lost** | The backups cannot be opened | Get it back with `sops -d secrets/restic.enc.yaml` and the age key. See [secrets.md](secrets.md). |

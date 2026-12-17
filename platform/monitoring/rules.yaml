@@ -13,6 +13,11 @@ spec:
           expr: (time() - homelab_backup_last_success_timestamp_seconds > 93600) or absent(homelab_backup_last_success_timestamp_seconds)
           for: 10m
           annotations: {summary: "No successful Immich backup in 26 h (drive unplugged? check journalctl -u homelab-backup)"}
+        - alert: VaultwardenMirrorStale
+          # The mirror checks every 5 min. 1 h without a good run = a place (usually Google) keeps failing.
+          expr: (time() - homelab_vaultwarden_mirror_last_success_timestamp_seconds > 3600) or absent(homelab_vaultwarden_mirror_last_success_timestamp_seconds{target="remote"})
+          for: 15m
+          annotations: {summary: "Vaultwarden mirror {{ $labels.target }} has no good copy for 1 h (check journalctl -u vaultwarden-mirror)"}
         - alert: SrvDiskAlmostFull
           expr: 1 - node_filesystem_avail_bytes{mountpoint="/srv"} / node_filesystem_size_bytes{mountpoint="/srv"} > 0.8
           for: 15m
