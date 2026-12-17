@@ -11,7 +11,11 @@ Every app has its own HTTPS name, with no port number:
 | qBittorrent | `https://qbittorrent.<tailnet>.ts.net` |
 | Grafana | `https://grafana.<tailnet>.ts.net` |
 | Prometheus | `https://prometheus.<tailnet>.ts.net` |
-| Homepage | `https://home.<tailnet>.ts.net` |
+| Homarr (start page, a board per person) | `https://home.<tailnet>.ts.net` |
+| Seerr (ask for movies and shows) | `https://seerr.<tailnet>.ts.net` |
+| Radarr | `https://radarr.<tailnet>.ts.net` |
+| Sonarr | `https://sonarr.<tailnet>.ts.net` |
+| Prowlarr | `https://prowlarr.<tailnet>.ts.net` |
 
 The names belong to the tailnet, not to one computer. After a move to a new PC,
 run `bootstrap/scripts/06-tailscale-services.sh` there and the phone apps keep working.
@@ -53,5 +57,5 @@ APPLY=1 ./bootstrap/scripts/06-tailscale-services.sh  # do it
 
 Test from **another** device: a machine cannot reach the services it hosts itself.
 
-Nextcloud, Vaultwarden and Homepage need the names in their settings too. Their
+Nextcloud and Vaultwarden need the names in their settings too. Their
 `install.sh` scripts write them (with `app_host` from `lib.sh`) when the secrets are first made.

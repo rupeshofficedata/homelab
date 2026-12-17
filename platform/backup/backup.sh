@@ -9,7 +9,7 @@ source /etc/homelab/backup.env
 # Variables in backup.env:
 #   REPO PASSWORD_FILE KUBECONFIG MOUNT STATE_DIR
 #   IMMICH_LIBRARY_GLOB VAULTWARDEN_DATA_GLOB NEXTCLOUD_APP_GLOB NEXTCLOUD_FILES
-#   JELLYFIN_CONFIG_GLOB ARR_CONFIG_GLOB (optional: older backup.env files do not have them)
+#   JELLYFIN_CONFIG_GLOB ARR_CONFIG_GLOB HOMARR_DATA_GLOB (optional: older backup.env files do not have them)
 
 export RESTIC_REPOSITORY=$REPO
 export RESTIC_PASSWORD_FILE=$PASSWORD_FILE
@@ -144,6 +144,18 @@ if (( ${#arr_configs[@]} )); then
   done
   restic backup "${arr_configs[@]}" "$dump_dir/arr-db" --tag arr --host "$TAG_HOST" "${arr_excludes[@]}"
   keep_recent arr 6
+fi
+
+# --- 6b. Homarr: start page users, boards and the app keys it stores ------------------------
+# Skipped when the app is not installed. The saved app keys are encrypted with the key in
+# secrets/homarr.enc.yaml, so a restore needs that secret too. Redis is only a cache.
+homarr_data=$(first_match "${HOMARR_DATA_GLOB:-/nonexistent}")
+if [[ -n $homarr_data ]]; then
+  mkdir -p "$dump_dir/homarr-db"
+  sqlite_copy "$homarr_data/db/db.sqlite" "$dump_dir/homarr-db/db.sqlite"
+  restic backup "$homarr_data" "$dump_dir/homarr-db" --tag homarr --host "$TAG_HOST" \
+    --exclude "$homarr_data/db/db.sqlite" --exclude "$homarr_data/db/db.sqlite-*" --exclude "$homarr_data/redis"
+  keep_recent homarr 6
 fi
 
 # --- 7. Integrity check (Sundays) ----------------------------------------------------

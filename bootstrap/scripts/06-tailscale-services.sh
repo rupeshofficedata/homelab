@@ -21,7 +21,7 @@ SERVICES=(
   "qbittorrent  30081"
   "grafana      30300"
   "prometheus   30900"
-  "home         30800"
+  "home         30575"
   "seerr        30055"
   "radarr       30787"
   "sonarr       30989"
