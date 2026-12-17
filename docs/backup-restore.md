@@ -115,16 +115,26 @@ m snapshots                          # one per change; pick the time you want, o
 m restore latest --target "$d"       # db.sqlite3, rsa_key*, attachments/, sends/ land under $d
 ```
 
-Then put them back:
+Then put them back. Argo CD would restart Vaultwarden at once (self-heal), so pause it first,
+and stop the mirror so it does not run halfway through:
 
 ```bash
 export KUBECONFIG=$HOME/.kube/homelab
-kubectl -n vaultwarden scale deploy/vaultwarden --replicas=0          # stop the app
+sudo systemctl stop vaultwarden-mirror.timer
+kubectl -n argocd patch application vaultwarden --type merge -p '{"spec":{"syncPolicy":{"automated":null}}}'
+kubectl -n vaultwarden scale deploy/vaultwarden --replicas=0
+kubectl -n vaultwarden wait --for=delete pod -l app=vaultwarden --timeout=120s   # the app is really stopped
+
 v=$(sudo sh -c 'ls -d /srv/homelab/storage/*_vaultwarden_vaultwarden-data')
 src=$(sudo find "$d" -name db.sqlite3 -printf '%h\n' | head -1)
-sudo rm -f "$v/db.sqlite3-wal" "$v/db.sqlite3-shm"                      # old changes must not be replayed on top
-sudo cp -a "$src"/. "$v"/
-kubectl -n vaultwarden scale deploy/vaultwarden --replicas=1
+sudo rm -f "$v/db.sqlite3-wal" "$v/db.sqlite3-shm"          # old changes must not be replayed on top
+sudo sh -c 'cp -r "$1"/* "$2"/' _ "$src" "$v"               # the files, not the folder (keeps its owner and mode)
+sudo chown -R 1000:1000 "$v"                                # Vaultwarden runs as user 1000
+
+# Turn Argo's auto-sync back on: it starts Vaultwarden again (replicas 1).
+kubectl -n argocd patch application vaultwarden --type merge -p '{"spec":{"syncPolicy":{"automated":{"prune":false,"selfHeal":true}}}}'
+kubectl -n vaultwarden rollout status deploy/vaultwarden
+sudo systemctl start vaultwarden-mirror.timer
 sudo rm -rf "$d"
 ```
 

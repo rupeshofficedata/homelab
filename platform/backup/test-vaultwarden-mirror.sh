@@ -61,6 +61,7 @@ PASSWORD_FILE=$PW
 LOCAL_REPO=$LOCAL_REPO
 REMOTE_REPO=$REMOTE_REPO
 STATE_DIR=$STATE
+STAGING_DIR=$T/staging
 ENV
 
 before=$(vault_sum)
@@ -137,12 +138,59 @@ test_missing_vault_folder() {
     && ok "${FUNCNAME[0]}" || bad "${FUNCNAME[0]}" "exit $(rc), out: $(tail -2 "$T/out")"
 }
 
+test_same_snapshot_path() {
+  # One fixed staging path: restic finds the parent snapshot, and the "keep" rules see one series.
+  local paths; paths=$(restic -r "$LOCAL_REPO" --password-file "$PW" snapshots --json --tag vaultwarden-mirror \
+    | python3 -c 'import json,sys; print(len({tuple(s["paths"]) for s in json.load(sys.stdin)}))')
+  [[ $paths == 1 ]] && ok "${FUNCNAME[0]}" || bad "${FUNCNAME[0]}" "$paths different snapshot paths"
+}
+
+test_retention_prunes() {
+  # Four old snapshots on the same day, made from different folders (like older runs).
+  # restic keeps the last one of the day, plus the oldest one while the history is shorter
+  # than the keep window (restic 0.18): 2 left. Without one series (--group-by) all 4 stay.
+  local i
+  for i in 1 2 3 4; do
+    mkdir -p "$T/old$i"; echo "$i" > "$T/old$i/f"
+    (cd "$T/old$i" && restic -r "$LOCAL_REPO" --password-file "$PW" backup . --tag vaultwarden-mirror --host homelab \
+      --time "2026-01-05 10:0$i:00" --quiet)
+  done
+  rm -f "$STATE"/vaultwarden-mirror-pruned-*          # a new day: prune runs on the next change
+  sleep 1; add_cipher f
+  run_mirror
+  local left; left=$(restic -r "$LOCAL_REPO" --password-file "$PW" snapshots --json --tag vaultwarden-mirror \
+    | python3 -c 'import json,sys; print(sum(s["time"].startswith("2026-01-05") for s in json.load(sys.stdin)))')
+  [[ $(rc) == 0 && $left == 2 ]] && ok "${FUNCNAME[0]}" || bad "${FUNCNAME[0]}" "exit $(rc), $left snapshots left from 2026-01-05 (want 2)"
+}
+
+test_remote_hang_bounded() {
+  # A remote that never answers: a server that accepts connections and stays silent.
+  local n_local; n_local=$(snapshots "$LOCAL_REPO")
+  python3 -I -c 'import socket, sys
+s = socket.socket(); s.bind(("127.0.0.1", 0)); s.listen(50)
+open(sys.argv[1], "w").write(str(s.getsockname()[1])); conns = []
+while True: conns.append(s.accept()[0])' "$T/port" & holders+=($!)
+  for _ in $(seq 50); do [[ -s $T/port ]] && break; sleep 0.1; done
+  cp "$ENV_FILE" "$T/env.saved"
+  sed -i "s|^REMOTE_REPO=.*|REMOTE_REPO=rest:http://127.0.0.1:$(cat "$T/port")/|" "$ENV_FILE"
+  sleep 1; add_cipher g
+  local start=$SECONDS
+  timeout 60 env VW_MIRROR_ENV="$ENV_FILE" MIRROR_TIMEOUT=3s bash "$MIRROR" > "$T/out" 2>&1; echo $? > "$T/rc"
+  local took=$((SECONDS - start))
+  mv "$T/env.saved" "$ENV_FILE"
+  [[ $(rc) == 1 && $took -lt 30 && $(snapshots "$LOCAL_REPO") == $((n_local + 1)) ]] \
+    && ok "${FUNCNAME[0]}" || bad "${FUNCNAME[0]}" "exit $(rc) after ${took}s, local $(snapshots "$LOCAL_REPO") (want $((n_local + 1)))"
+}
+
 test_first_run_snapshots_both
 test_no_change_no_snapshot
 test_vault_folder_untouched
 test_wal_only_change_detected
 test_restored_db_is_complete
 test_remote_failure_isolated
+test_same_snapshot_path
+test_retention_prunes
+test_remote_hang_bounded
 test_overlap_lock
 test_missing_vault_folder
 

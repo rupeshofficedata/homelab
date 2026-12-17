@@ -13,6 +13,8 @@ source "${VW_MIRROR_ENV:-/etc/homelab/vaultwarden-mirror.env}"
 # Variables in the env file:
 #   VAULTWARDEN_DATA_GLOB PASSWORD_FILE LOCAL_REPO REMOTE_REPO STATE_DIR
 #   RCLONE_CONFIG (optional: where rclone keeps the Google login)
+#   STAGING_DIR   (optional: where the copy waits for restic; default /var/tmp/vaultwarden-mirror)
+# MIRROR_TIMEOUT (environment, optional): longest time one restic call may take (default 15m).
 
 export RESTIC_PASSWORD_FILE=$PASSWORD_FILE
 export RESTIC_CACHE_DIR=${CACHE_DIRECTORY:-/var/cache/restic}   # systemd provides this folder
@@ -20,6 +22,8 @@ export RESTIC_CACHE_DIR=${CACHE_DIRECTORY:-/var/cache/restic}   # systemd provid
 
 TAG=vaultwarden-mirror
 TAG_HOST=homelab   # a fixed name keeps the "keep" rules stable, even if the PC is renamed
+STAGING=${STAGING_DIR:-/var/tmp/vaultwarden-mirror}
+LIMIT=${MIRROR_TIMEOUT:-15m}   # a hung upload must not block the next runs (and the other place)
 
 mkdir -p "$STATE_DIR"
 
@@ -67,11 +71,12 @@ write_metric() {
 # save_to TARGET REPO FOLDER  Back FOLDER up to REPO. Once a day also delete old snapshots.
 save_to() {
   local target=$1 repo=$2 folder=$3 today
-  (cd "$folder" && restic -r "$repo" backup . --tag "$TAG" --host "$TAG_HOST" --quiet) || return 1
+  (cd "$folder" && timeout "$LIMIT" restic -r "$repo" backup . --tag "$TAG" --host "$TAG_HOST" --quiet) || return 1
   today=$(date +%F)
   if [[ $(cat "$STATE_DIR/vaultwarden-mirror-pruned-$target" 2>/dev/null) != "$today" ]]; then
     # Every change of the last 2 days, then one per day for 30 days, then one per month for a year.
-    restic -r "$repo" forget --host "$TAG_HOST" --tag "$TAG" \
+    #: all mirror snapshots form one series, whatever folder they came from.
+    timeout "$LIMIT" restic -r "$repo" forget --host "$TAG_HOST" --tag "$TAG" --group-by host,tags \
       --keep-within 2d --keep-daily 30 --keep-monthly 12 --prune --quiet || return 1
     echo "$today" > "$STATE_DIR/vaultwarden-mirror-pruned-$target"
   fi
@@ -94,7 +99,11 @@ if [[ $now_print == "$(cat "$STATE_DIR/vaultwarden-mirror.fingerprint" 2>/dev/nu
 fi
 
 # --- 3. Safe copy into a private staging folder ------------------------------------------
-staging=$(mktemp -d -p /var/tmp vaultwarden-mirror.XXXXXX)   # mktemp makes it readable by us only
+# Always the same folder: restic then sees one series and only reads what changed.
+# Wiped first, so a copy left by a killed run never lingers.
+staging=$STAGING
+rm -rf "$staging"
+mkdir -m 700 "$staging"                  # readable by us only: it holds the vault copy
 trap 'rm -rf "$staging"' EXIT
 sqlite_copy "$vault/db.sqlite3" "$staging/db.sqlite3"
 for item in "$vault"/rsa_key* "$vault/config.json" "$vault/attachments" "$vault/sends"; do

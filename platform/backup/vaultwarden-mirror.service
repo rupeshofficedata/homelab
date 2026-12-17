@@ -11,3 +11,5 @@ CacheDirectory=restic-vw-mirror
 # Run at low priority so the computer stays responsive.
 Nice=10
 IOSchedulingClass=idle
+# Backstop: each restic call already has a 15 min limit. If a run still hangs, stop it so the next one can start.
+TimeoutStartSec=45min
