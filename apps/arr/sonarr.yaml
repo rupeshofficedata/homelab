@@ -33,7 +33,7 @@ spec:
             capabilities: {drop: [ALL]}
           resources:
             requests: {cpu: 50m, memory: 128Mi}
-            limits: {memory: 1Gi}
+            limits: {memory: 2Gi}   # a full-series anime search (100+ episodes) ran out of memory at 1Gi
           volumeMounts:
             - {name: run, mountPath: /run}   # s6 (the image's init) needs a /run owned by the app user
             - {name: config, mountPath: /config}
