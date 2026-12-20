@@ -22,7 +22,7 @@ To add an app: add a file to `argocd/apps/` and merge it to `main`.
 | `repos.yaml` | Lets Argo CD pull the Immich chart from the GHCR registry |
 | `project-default.yaml` | The `default` project. The core install has no API server, which normally creates it. |
 | `root-app.yaml` | The root application, pointed at `argocd/apps/` |
-| `apps/*.yaml` | One application for each of: Immich, monitoring, Nextcloud, Vaultwarden, Jellyfin, qBittorrent, arr stack, Homarr, request-status, and the GPU plugins |
+| `apps/*.yaml` | One application for each of: Immich, monitoring, Nextcloud, Vaultwarden, Jellyfin, qBittorrent, arr stack, Homarr, request-status, browser, and the GPU plugins |
 
 Apps that hold data use `prune: false`. A mistaken commit then cannot delete a photo library or a database volume.
 

@@ -1,0 +1,94 @@
+# On-demand headless Chromium that Claude Code drives (Playwright MCP). Off (0 copies) unless in use:
+# apps/browser/browser.sh up|down. Argo CD leaves the copy count alone (argocd/apps/browser.yaml).
+# Reachable only from the server itself: NodePort 30931 answers on 127.0.0.1 (k3s nodeport-addresses),
+# and the NetworkPolicy below lets no other pod in.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: browser-config, namespace: browser}
+data:
+  config.json: |
+    {
+      "browser": {
+        "browserName": "chromium",
+        "userDataDir": "/profile",
+        "launchOptions": {
+          "headless": true,
+          "chromiumSandbox": false,
+          "args": ["--remote-debugging-port=9222", "--disable-dev-shm-usage"]
+        },
+        "contextOptions": {"viewport": {"width": 1440, "height": 900}}
+      }
+    }
+---
+# Keeps sign-ins between uses. Holds session cookies: never published, not in backups.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: browser-profile, namespace: browser}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: browser, namespace: browser}
+spec:
+  replicas: 0            # browser.sh up sets 1
+  strategy: {type: Recreate}   # one browser per profile
+  selector: {matchLabels: {app: browser}}
+  template:
+    metadata: {labels: {app: browser}}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext: {runAsUser: 1000, runAsGroup: 1000, runAsNonRoot: true, fsGroup: 1000}
+      containers:
+        - name: browser
+          image: mcr.microsoft.com/playwright/mcp:v0.0.88
+          # entrypoint (kept): tini -- node /app/cli.js --headless --browser chromium --no-sandbox
+          args: [--port, "8931", --host, 0.0.0.0, --allowed-hosts, "127.0.0.1:30931,localhost:30931", --config, /config/config.json, --shared-browser-context, --output-dir, /tmp/out]
+          env:
+            - {name: TZ, value: Asia/Kolkata}
+          ports: [{containerPort: 8931}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {memory: 1536Mi}
+          readinessProbe: {tcpSocket: {port: 8931}, periodSeconds: 10}
+          volumeMounts:
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: profile, mountPath: /profile}
+            - {name: tmp, mountPath: /tmp}
+            - {name: home, mountPath: /home/node}
+      volumes:
+        - name: config
+          configMap: {name: browser-config}
+        - name: profile
+          persistentVolumeClaim: {claimName: browser-profile}
+        - name: tmp
+          emptyDir: {sizeLimit: 512Mi}
+        - name: home
+          emptyDir: {sizeLimit: 256Mi}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: browser, namespace: browser}
+spec:
+  type: NodePort
+  selector: {app: browser}
+  ports:
+    - {port: 8931, targetPort: 8931, nodePort: 30931}
+---
+# Only the server itself (NodePort traffic arrives from the node's pod-network address) may connect.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: browser-only-from-node, namespace: browser}
+spec:
+  podSelector: {matchLabels: {app: browser}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ipBlock: {cidr: 10.42.0.1/32}}]
+      ports: [{port: 8931}]

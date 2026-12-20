@@ -1,0 +1,19 @@
+# On-demand browser for Claude Code. Argo keeps everything in git except the copy count,
+# which apps/browser/browser.sh turns between 0 and 1.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: browser
+  namespace: argocd
+spec:
+  project: default
+  destination: {server: https://kubernetes.default.svc, namespace: browser}
+  source:
+    repoURL: https://github.com/rupeshofficedata/homelab.git
+    targetRevision: main
+    path: apps/browser   # Kustomize (kustomization.yaml)
+  ignoreDifferences:
+    - {group: apps, kind: Deployment, name: browser, jsonPointers: [/spec/replicas]}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true, RespectIgnoreDifferences=true]

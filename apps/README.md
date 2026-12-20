@@ -12,6 +12,7 @@ apps/
   arr/           requests and downloads  (see arr/README.md)
   homarr/        start page, a board per person (see homarr/README.md)
   request-status/ "Coming to Jellyfin" card (see request-status/README.md)
+  browser/       on-demand browser for Claude Code (see browser/README.md)
   llm/           private AI chat (GPU)   (see llm/README.md)
 ```
 
