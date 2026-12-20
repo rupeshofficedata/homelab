@@ -225,7 +225,6 @@ Each app below has its own `install.sh`. It creates the namespace and the encryp
 | Nextcloud | `APPLY=1 ./apps/nextcloud/install.sh` | `sudo tailscale serve --bg --https=8443 http://127.0.0.1:30443` | `https://<name>.ts.net:8443` |
 | Jellyfin | none needed | `sudo tailscale serve --bg --tcp 8096 tcp://127.0.0.1:30096` | `http://<tailscale-ip>:8096` |
 | qBittorrent | none needed | `sudo tailscale serve --bg --tcp 8081 tcp://127.0.0.1:30081` | `http://<tailscale-ip>:8081` |
-| Homepage | `APPLY=1 ./apps/homepage/install.sh` | `sudo tailscale serve --bg --tcp 80 tcp://127.0.0.1:30800` | `http://<tailscale-ip>/` |
 | Grafana | none needed | `sudo tailscale serve --bg --tcp 3000 tcp://127.0.0.1:30300` | `http://<tailscale-ip>:3000` |
 | Prometheus | none needed | `sudo tailscale serve --bg --tcp 9090 tcp://127.0.0.1:30900` | `http://<tailscale-ip>:9090` |
 

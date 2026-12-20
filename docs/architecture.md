@@ -36,7 +36,8 @@ A solid line is data moving. A dotted line is configuration moving. No photos an
 | **Jellyfin** | Media server. Reads `/srv/homelab/data/media`. |
 | **qBittorrent** | Torrent client. Saves to `/srv/homelab/data/torrents` (same filesystem as the library, for hardlinks). |
 | **Arr stack** | Seerr (family requests), Radarr (movies), Sonarr (TV and anime), Prowlarr (torrent sites), FlareSolverr. Radarr and Sonarr see the whole `/srv/homelab/data`, so imports are hardlinks. |
-| **Homepage** | Start page with links to every app. |
+| **Homarr** | Start page with a board per person. Shows the "Coming to Jellyfin" card (`apps/request-status`). |
+| **Convert queue** | Shrinks oversized new movies and episodes on the GPU when it is free (`platform/transcode`). |
 | **Prometheus and Grafana** | Metrics, graphs and three alerts (see below). |
 | **restic** | Nightly encrypted backup to the external drive. |
 | **SOPS + age** | Encrypts secrets so they can live in this public repo. |
@@ -55,7 +56,6 @@ Step 3 is the key to privacy. The NodePort only listens on `127.0.0.1`, so the h
 | Immich | `http://<tailscale-ip>:2283` | 30283 |
 | Jellyfin | `http://<tailscale-ip>:8096` | 30096 |
 | qBittorrent | `http://<tailscale-ip>:8081` | 30081 |
-| Homepage | `http://<tailscale-ip>/` | 30800 |
 | Grafana | `http://<tailscale-ip>:3000` | 30300 |
 | Prometheus | `http://<tailscale-ip>:9090` | 30900 |
 | Nextcloud | `https://<name>.ts.net:8443` | 30443 |

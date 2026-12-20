@@ -23,7 +23,7 @@ A home server you can rebuild from this repo. It keeps photos, files and passwor
 - [x] Nextcloud (files), with its own Postgres
 - [x] Jellyfin (media), CPU transcoding only
 - [x] qBittorrent (downloads), with checked search plugins
-- [x] Homepage (start page)
+- [x] Homarr start page (replaced Homepage), with the "Coming to Jellyfin" card
 
 ### Platform
 
@@ -48,7 +48,6 @@ A home server you can rebuild from this repo. It keeps photos, files and passwor
 - **Argo CD plugin KSOPS**, so Argo CD can apply encrypted secrets itself.
 - **A VPN sidecar for qBittorrent**, so downloads leave through a VPN.
 - **GPU transcoding for Jellyfin.** This needs per-machine setup.
-- **A dashboard with a login page** and single sign-on, to replace the plain Homepage.
 - **Format the backup drive as ext4** for a journal, if the drive can be wiped.
 
 ## Risks

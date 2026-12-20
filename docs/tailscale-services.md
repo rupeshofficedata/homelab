@@ -16,6 +16,7 @@ Every app has its own HTTPS name, with no port number:
 | Radarr | `https://radarr.<tailnet>.ts.net` |
 | Sonarr | `https://sonarr.<tailnet>.ts.net` |
 | Prowlarr | `https://prowlarr.<tailnet>.ts.net` |
+| "Coming to Jellyfin" card (shown inside Homarr) | `https://status.<tailnet>.ts.net` |
 
 The names belong to the tailnet, not to one computer. After a move to a new PC,
 run `bootstrap/scripts/06-tailscale-services.sh` there and the phone apps keep working.
@@ -36,12 +37,14 @@ run `bootstrap/scripts/06-tailscale-services.sh` there and the phone apps keep w
        "svc:prometheus": ["tag:homelab"], "svc:home": ["tag:homelab"],
        "svc:seerr": ["tag:homelab"], "svc:radarr": ["tag:homelab"],
        "svc:sonarr": ["tag:homelab"], "svc:prowlarr": ["tag:homelab"],
+       "svc:status": ["tag:homelab"],
      },
    },
    ```
 
    The default "allow all" grant already lets your devices reach the services.
    With your own grants, add one with `"dst": ["svc:immich", ...]` and `"ip": ["tcp:443"]`.
+   Family members need `svc:status` next to `svc:home`, or the "Coming to Jellyfin" widget stays empty for them.
 
 2. **Services** tab: define each service (`immich`, `nextcloud`, ...) with port `tcp:443`. Leave its tags empty.
 
