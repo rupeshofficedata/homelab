@@ -42,9 +42,11 @@ run `bootstrap/scripts/06-tailscale-services.sh` there and the phone apps keep w
    },
    ```
 
-   The default "allow all" grant already lets your devices reach the services.
-   With your own grants, add one with `"dst": ["svc:immich", ...]` and `"ip": ["tcp:443"]`.
-   Family members need `svc:status` next to `svc:home`, or the "Coming to Jellyfin" widget stays empty for them.
+   Who may reach what is in [`tailscale-policy.hujson`](tailscale-policy.hujson): admins get everything,
+   family members (role **Member**) get only the 7 family services on https. Paste the whole file into the
+   JSON editor; put real logins in its `tests` there only (this repo is public). The editor runs the tests
+   before it saves. Family members need `svc:status` next to `svc:home`, or the "Coming to Jellyfin"
+   widget stays empty for them.
 
 2. **Services** tab: define each service (`immich`, `nextcloud`, ...) with port `tcp:443`. Leave its tags empty.
 
