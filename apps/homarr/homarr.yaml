@@ -28,13 +28,13 @@ spec:
         # nginx's config is rendered into /etc/nginx at start. That folder belongs to root in the image,
         # so copy it into a private writable folder first and mount that over /etc/nginx.
         - name: nginx-etc
-          image: ghcr.io/homarr-labs/homarr:v2.16.0
+          image: ghcr.io/homarr-labs/homarr:v2.17.1
           command: [sh, -c, "cp -r /etc/nginx/. /nginx-etc/"]
           securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
           volumeMounts: [{name: nginx-etc, mountPath: /nginx-etc}]
       containers:
         - name: homarr
-          image: ghcr.io/homarr-labs/homarr:v2.16.0
+          image: ghcr.io/homarr-labs/homarr:v2.17.1
           env:
             - {name: TZ, value: Asia/Kolkata}
             - name: SECRET_ENCRYPTION_KEY       # encrypts the app keys Homarr stores
