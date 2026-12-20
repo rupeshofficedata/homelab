@@ -131,6 +131,23 @@ class States(unittest.TestCase):
         self.assertEqual((st["key"], st["status"], st["progress"]), ("movie-1", "paused", 40))
         self.assertIn("updated", st)
 
+    def test_reset_stale_after_crash(self):
+        # the queue holds the lock, so anything still "converting" is left over from a crash or reboot
+        with tempfile.TemporaryDirectory() as d:
+            for k, st in (("movie-1", "converting"), ("movie-2", "paused"), ("movie-3", "waiting"),
+                          ("movie-4", "queued"), ("movie-5", "done"), ("movie-6", "failed"), ("movie-7", "swap")):
+                pick.write_state(d, k, status=st, progress=50)
+            self.assertEqual(sorted(pick.reset_stale(d)), ["movie-1", "movie-2", "movie-3"])
+            got = {k: v["status"] for k, v in pick.read_states(d).items()}
+        self.assertEqual(got, {"movie-1": "queued", "movie-2": "queued", "movie-3": "queued", "movie-4": "queued",
+                               "movie-5": "done", "movie-6": "failed", "movie-7": "swap"})
+
+    def test_status_of(self):
+        with tempfile.TemporaryDirectory() as d:
+            pick.write_state(d, "movie-1", status="swap")
+            self.assertEqual(pick.status_of(d, "movie-1"), "swap")
+            self.assertEqual(pick.status_of(d, "movie-9"), "")
+
     def test_update_speed_rolling(self):
         with tempfile.TemporaryDirectory() as d:
             pick.update_speed(d, 2160, runtime_min=150, elapsed_min=50)   # measured 3.0 vs default 1.5

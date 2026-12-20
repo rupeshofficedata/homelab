@@ -7,6 +7,8 @@
   pick.py write-state --dir D --key K [--status S] [--progress P] [--eta ISO] [--stage TEXT]
   pick.py update-speed --dir D --height H --runtime-min R --elapsed-min E
   pick.py progress --dir D --key K --duration S   copy stdin to stdout, turning ffmpeg "time=" lines into state
+  pick.py reset-stale --dir D               (queue lock held) mark cut-off conversions queued again
+  pick.py status --dir D --key K            print the state's status ("" if none)
 State files are read by apps/request-status (same shape: key, status, progress, eta, updated).
 """
 import argparse
@@ -135,6 +137,20 @@ def read_states(d):
     return out
 
 
+def reset_stale(d):
+    """Call only while holding the queue lock: a conversion still marked running was cut off. Back to queued."""
+    out = []
+    for key, st in read_states(d).items():
+        if st.get("status") in ("converting", "paused", "waiting"):
+            write_state(d, key, status="queued", progress=0, eta="")
+            out.append(key)
+    return out
+
+
+def status_of(d, key):
+    return (read_states(d).get(key) or {}).get("status", "")
+
+
 def update_speed(d, height, runtime_min, elapsed_min):
     path = os.path.join(d, "speed.json")
     speed = dict(DEFAULT_SPEED)
@@ -229,6 +245,8 @@ def main(argv=None):
     p = sub.add_parser("progress")
     p.add_argument("--dir", required=True); p.add_argument("--key", required=True)
     p.add_argument("--duration", type=float, required=True)
+    p = sub.add_parser("reset-stale"); p.add_argument("--dir", required=True)
+    p = sub.add_parser("status"); p.add_argument("--dir", required=True); p.add_argument("--key", required=True)
     a = ap.parse_args(argv)
     if a.cmd == "fetch":
         json.dump(fetch(parse_time(a.since)), sys.stdout)
@@ -240,6 +258,11 @@ def main(argv=None):
         write_state(a.dir, a.key, status=a.status, progress=a.progress, eta=a.eta, stage=a.stage)
     elif a.cmd == "update-speed":
         update_speed(a.dir, a.height, a.runtime_min, a.elapsed_min)
+    elif a.cmd == "reset-stale":
+        for k in reset_stale(a.dir):
+            print(k)
+    elif a.cmd == "status":
+        print(status_of(a.dir, a.key))
     elif a.cmd == "progress":
         follow_progress(sys.stdin, sys.stdout, a.dir, a.key, a.duration)
 

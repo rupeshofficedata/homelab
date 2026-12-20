@@ -101,12 +101,19 @@ remove_torrents(){
   done
 }
 
-# 1. finished conversions waiting for nobody to be watching
+# 0. we hold the lock, so nothing is converting: anything still marked so was cut off (reboot, crash)
+if [ $DRY = 0 ]; then
+  for k in $(python3 "$BIN/pick.py" reset-stale --dir "$STATE_DIR"); do
+    log "$k was cut off: queued again"; rm -f "$B/out/$k.mkv"
+  done
+fi
+
+# 1. finished, checked conversions (state "swap") waiting for nobody to be watching
 if [ $DRY = 0 ]; then
   for f in "$B"/out/*.item.json; do
     [ -e "$f" ] || continue
     k=$(basename "$f" .item.json)
-    [ -e "$B/out/$k.mkv" ] && swap "$k" || true
+    [ "$(python3 "$BIN/pick.py" status --dir "$STATE_DIR" --key "$k")" = swap ] && [ -e "$B/out/$k.mkv" ] && swap "$k" || true
   done
 fi
 

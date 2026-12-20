@@ -15,7 +15,8 @@ BIN=/srv/homelab/data/transcode/bin
 ENV_FILE=/etc/homelab/transcode.env
 
 for f in rip.sh rip-queue.sh pick.py encode-in-pod.sh; do run install -m 0755 "$HERE/$f" "$BIN/$f"; done
-run install -d -m 0755 /srv/homelab/data/transcode/state
+# the card pod mounts state/ too; if Kubernetes made it first it is root-owned, so set the owner
+run sudo -n install -d -m 0755 -o rupesh -g rupesh /srv/homelab/data/transcode/state
 [[ -x $BIN/dovi_tool && -x $BIN/hdr10plus_tool ]] || warn "dovi_tool / hdr10plus_tool missing in $BIN (see README.md)"
 run kubectl apply -f "$HERE/namespace.yaml"
 
