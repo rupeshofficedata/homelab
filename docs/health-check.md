@@ -62,7 +62,6 @@ You should see one entry for each app. Each entry points to `127.0.0.1:<NodePort
 
 | Tailscale port | Points to | App |
 |---|---|---|
-| 80 | 30800 | Homepage |
 | 2283 | 30283 | Immich |
 | 8096 | 30096 | Jellyfin |
 | 8081 | 30081 | qBittorrent |

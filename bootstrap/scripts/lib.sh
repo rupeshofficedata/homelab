@@ -77,6 +77,18 @@ app_host() {
   local domain; domain=$(tailnet_name); echo "$1.${domain#*.}"
 }
 
+# app_api_key APP  Print the API key of seerr, radarr, sonarr or prowlarr, read (with sudo) from its
+#                  config volume under /srv/homelab/storage. Never echo it; put it straight into a secret.
+app_api_key() {
+  local dir; dir=$(sudo -n sh -c "ls -d ${STORAGE:-/srv/homelab/storage}/*_arr_$1-config" 2>/dev/null | head -1)
+  [[ -n $dir ]] || die "no config folder for $1"
+  if [[ $1 == seerr ]]; then
+    sudo -n python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["main"]["apiKey"])' "$dir/settings.json"
+  else
+    sudo -n python3 -c 'import re,sys; print(re.search(r"<ApiKey>([^<]+)</ApiKey>", open(sys.argv[1]).read()).group(1))' "$dir/config.xml"
+  fi
+}
+
 # create_namespace NAME  Create the namespace unless it already exists.
 create_namespace() {
   printf '  $ create namespace %s (if missing)\n' "$1"

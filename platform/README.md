@@ -6,7 +6,9 @@ Services that support the apps.
 platform/
   backup/       the nightly backup (restic + systemd timer)
   monitoring/   Prometheus and Grafana (deployed by Argo CD)
+  transcode/    the automatic convert queue: shrinks oversized new movies and episodes on the GPU
 ```
 
 - The backup job checks that the drive is there before it writes, and fails with a clear message if it is not. See [backup/README.md](backup/README.md).
 - Monitoring has three alerts: backup older than 26 hours, `/srv` above 80% full, and swap above 50% for 30 minutes. See [monitoring/README.md](monitoring/README.md).
+- Oversized new downloads are converted when the GPU is free; originals go to the archive. See [transcode/README.md](transcode/README.md).

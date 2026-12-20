@@ -13,7 +13,7 @@ Everything is written as code. To move to another computer you need three things
 | **Vaultwarden** | Password manager (works with Bitwarden apps) |
 | **Jellyfin** | Movies and shows |
 | **qBittorrent** | Torrent downloads |
-| **Homepage** | One start page with links to every app |
+| **Homarr** | Start page with a board per person, including "Coming to Jellyfin" (what's on the way and when) |
 | **Grafana and Prometheus** | Graphs and alerts about the server |
 
 ## How it fits together

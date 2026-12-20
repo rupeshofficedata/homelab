@@ -1,0 +1,15 @@
+# Automatic convert queue: see platform/transcode/README.md. Installed by platform/transcode/install.sh.
+[Unit]
+Description=Convert oversized new movies and episodes (GPU when free)
+After=network-online.target k3s.service
+ConditionPathExists=/etc/homelab/transcode.env
+
+[Service]
+Type=oneshot
+User=rupesh
+Group=rupesh
+Environment=KUBECONFIG=/home/rupesh/.kube/homelab
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/srv/homelab/data/transcode/bin/rip-queue.sh
+TimeoutStartSec=infinity
+Nice=10
