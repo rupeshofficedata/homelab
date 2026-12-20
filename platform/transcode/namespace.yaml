@@ -1,0 +1,4 @@
+# The convert queue starts its GPU pods (rip-<time>) here. Applied by platform/transcode/install.sh.
+apiVersion: v1
+kind: Namespace
+metadata: {name: transcode}

@@ -10,19 +10,6 @@ source "$(dirname "$0")/../../bootstrap/scripts/lib.sh"
 need kubectl sops sudo python3 tailscale
 
 SECRET_FILE=secrets/request-status.enc.yaml
-STORAGE=${STORAGE:-/srv/homelab/storage}
-
-# app_key APP  Print the API key from APP's config volume (arr_<app>-config).
-app_key() {
-  local dir; dir=$(sudo -n sh -c "ls -d $STORAGE/*_arr_$1-config" 2>/dev/null | head -1)
-  [[ -n $dir ]] || die "no config folder for $1 under $STORAGE"
-  if [[ $1 == seerr ]]; then
-    sudo -n python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["main"]["apiKey"])' "$dir/settings.json"
-  else
-    sudo -n python3 -c 'import re,sys; print(re.search(r"<ApiKey>([^<]+)</ApiKey>", open(sys.argv[1]).read()).group(1))' "$dir/config.xml"
-  fi
-}
-
 request_status_secret() {
   local jf
   read -rsp "Jellyfin API key for request-status (hidden): " jf; echo >&2
@@ -32,9 +19,9 @@ apiVersion: v1
 kind: Secret
 metadata: {name: request-status, namespace: request-status}
 stringData:
-  SEERR_KEY: "$(app_key seerr)"
-  RADARR_KEY: "$(app_key radarr)"
-  SONARR_KEY: "$(app_key sonarr)"
+  SEERR_KEY: "$(app_api_key seerr)"
+  RADARR_KEY: "$(app_api_key radarr)"
+  SONARR_KEY: "$(app_api_key sonarr)"
   JELLYFIN_KEY: "$jf"
   FRAME_ANCESTOR: "https://$(app_host home)"
   SEERR_PUBLIC: "https://$(app_host seerr)"
