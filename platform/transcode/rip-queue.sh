@@ -36,7 +36,7 @@ item(){ python3 -c 'import json,sys; v=json.load(open(sys.argv[1])).get(sys.argv
 
 # playing PATH  true if Jellyfin says someone is watching this file (or Jellyfin can't be asked: play safe)
 playing(){
-  local s; s=$(curl -sf -m 10 -H "X-Emby-Token: $JELLYFIN_KEY" "$JELLYFIN_URL/Sessions") || return 0
+  local s; s=$(curl -sf -m 10 -H "Authorization: MediaBrowser Token=\"$JELLYFIN_KEY\"" "$JELLYFIN_URL/Sessions") || return 0
   python3 -c 'import json,sys
 p="/media"+sys.argv[1][len("/srv/homelab/data/media"):]
 sys.exit(0 if any((x.get("NowPlayingItem") or {}).get("Path")==p for x in json.load(sys.stdin)) else 1)' "$1" <<<"$s"
