@@ -17,6 +17,7 @@ Kubernetes Secrets encrypted with **SOPS + age**. The repo is public, so this fo
 | `nextcloud.enc.yaml` | `apps/nextcloud/install.sh` | Database and admin passwords, Tailscale name |
 | `vaultwarden.enc.yaml` | `apps/vaultwarden/install.sh` | The web address |
 | `homepage.enc.yaml` | `apps/homepage/install.sh` | The list of links and allowed hosts |
+| `request-status.enc.yaml` | `apps/request-status/install.sh` | Seerr, Radarr, Sonarr and Jellyfin API keys, Homarr and Seerr addresses |
 | `grafana-admin.enc.yaml` | `argocd/install.sh` | The Grafana admin login |
 | `restic.enc.yaml` | `platform/backup/install.sh` | The backup password |
 

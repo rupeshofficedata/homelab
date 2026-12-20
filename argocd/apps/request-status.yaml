@@ -1,0 +1,16 @@
+# "Coming to Jellyfin" card for Homarr. Secret `request-status` is created by apps/request-status/install.sh.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: request-status
+  namespace: argocd
+spec:
+  project: default
+  destination: {server: https://kubernetes.default.svc, namespace: request-status}
+  source:
+    repoURL: https://github.com/rupeshofficedata/homelab.git
+    targetRevision: main
+    path: apps/request-status   # Kustomize (kustomization.yaml)
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true]

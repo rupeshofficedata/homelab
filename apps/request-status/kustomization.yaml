@@ -1,0 +1,8 @@
+# Argo CD builds this folder with Kustomize: the two Python files become the ConfigMap the pod runs.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: request-status
+resources: [request-status.yaml]
+configMapGenerator:
+  - name: request-status-code
+    files: [status.py, server.py]

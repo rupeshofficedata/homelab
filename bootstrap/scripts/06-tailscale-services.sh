@@ -26,6 +26,7 @@ SERVICES=(
   "radarr       30787"
   "sonarr       30989"
   "prowlarr     30969"
+  "status       30580"   # "Coming to Jellyfin" card (apps/request-status), shown in Homarr
   # "chat       30880"   # Open WebUI: the first sign-up becomes admin, publish when you can sign up at once
 )
 
