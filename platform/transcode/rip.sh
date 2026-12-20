@@ -90,12 +90,23 @@ spec:
   - {name: drive, hostPath: {path: $DR, type: Directory}}
   - {name: tools, hostPath: {path: $D/transcode/bin, type: Directory}}
 YAML
+# poll_log POD  every POLL_S (30) s print the pod's newest ffmpeg status line, until the pod stops;
+# then the rest of its log (errors, ENCODE_DONE). Not "kubectl logs -f": ffmpeg ends its status lines
+# with \r only, and -f holds those back until a newline, so the card would sit at 0 % until the end.
+poll_log(){
+  local ph
+  while ph=$(kubectl -n transcode get pod "$1" -o jsonpath='{.status.phase}' 2>/dev/null) && { [ "$ph" = Running ] || [ "$ph" = Pending ]; }; do
+    kubectl -n transcode logs "$1" --tail=1 2>/dev/null | tr '\r' '\n' | grep 'time=' | tail -1
+    sleep "${POLL_S:-30}"
+  done
+  kubectl -n transcode logs "$1" 2>/dev/null | tr '\r' '\n' | grep -v '^frame=' || true
+}
 log "pod $POD started"; sleep 15
 pause_watcher & PW_PID=$!; trap 'kill $PW_PID 2>/dev/null' EXIT
 if [ -n "${STATE_KEY:-}" ]; then
-  kubectl -n transcode logs -f $POD 2>/dev/null | tr '\r' '\n' | python3 "$BIN/pick.py" progress --dir "$STATE_DIR" --key "$STATE_KEY" --duration "$DUR" || true
+  poll_log $POD | python3 "$BIN/pick.py" progress --dir "$STATE_DIR" --key "$STATE_KEY" --duration "$DUR" || true
 else
-  kubectl -n transcode logs -f $POD 2>/dev/null | tr '\r' '\n' | awk '/frame=/{if(++n%300)next} {print; fflush()}' || true
+  poll_log $POD || true
 fi
 until ph=$(kubectl -n transcode get pod $POD -o jsonpath='{.status.phase}' 2>/dev/null); [ "$ph" = Succeeded ] || [ "$ph" = Failed ]; do sleep 10; done
 [ "$ph" = Succeeded ] && kubectl -n transcode logs $POD 2>/dev/null | grep -q ENCODE_DONE || { log "encode FAILED"; state --status failed; exit 1; }
