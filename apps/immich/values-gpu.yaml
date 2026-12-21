@@ -9,7 +9,7 @@ machine-learning:
         main:
           image:
             # renovate: datasource=docker depName=ghcr.io/immich-app/immich-machine-learning
-            tag: v3.4.2-cuda
+            tag: v4.0.0-cuda
           env:
             MACHINE_LEARNING_MODEL_TTL: "60"   # unload idle models after 60s (default 300) so VRAM is freed; 8GB card is shared with the LLM (apps/llm)
           resources:

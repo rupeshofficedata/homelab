@@ -6,7 +6,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 source "$HERE/../../bootstrap/scripts/lib.sh"
 need kubectl helm sops openssl
 
-CHART_VERSION=0.13.4          # version of the Immich Helm chart. Change it on purpose.
+CHART_VERSION=0.14.0          # version of the Immich Helm chart. Change it on purpose.
 SECRET_FILE=secrets/immich-db.enc.yaml
 
 # The database login. Made once, then stored encrypted in git.
