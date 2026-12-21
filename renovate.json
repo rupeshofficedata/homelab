@@ -37,11 +37,9 @@
       "platformAutomerge": false
     },
     {
-      "description": "Immich server and chart move together: one PR. Minor/patch auto-merge after 3 days; majors stay manual. Nightly restic backup is the safety net.",
+      "description": "Immich server and machine-learning images move together: one PR. Minor/patch auto-merge after 3 days; majors stay manual. Nightly restic backup is the safety net. (The chart has its own rule below.)",
       "matchPackageNames": [
         "ghcr.io/immich-app/immich-server",
-        "immich",
-        "ghcr.io/immich-app/immich-charts/immich",
         "ghcr.io/immich-app/immich-machine-learning"
       ],
       "groupName": "immich",
@@ -54,8 +52,6 @@
       "description": "Auto-merge immich minor/patch",
       "matchPackageNames": [
         "ghcr.io/immich-app/immich-server",
-        "immich",
-        "ghcr.io/immich-app/immich-charts/immich",
         "ghcr.io/immich-app/immich-machine-learning"
       ],
       "matchUpdateTypes": [
@@ -110,6 +106,17 @@
       "minimumReleaseAge": "3 days",
       "automerge": true,
       "platformAutomerge": false
+    },
+    {
+      "description": "The Immich Helm chart gets its own PR and never auto-merges: its 0.x 'minor' versions can carry a new Immich major (0.14.0 = Immich v4, breaking). Upgrade it together with the server, by hand.",
+      "matchPackageNames": [
+        "ghcr.io/immich-app/immich-charts/immich",
+        "immich"
+      ],
+      "automerge": false,
+      "addLabels": [
+        "backup-first"
+      ]
     }
   ],
   "kubernetes": {
