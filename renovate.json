@@ -101,6 +101,15 @@
         "major"
       ],
       "automerge": false
+    },
+    {
+      "description": "Tools used only by the GitHub check (actions/checkout, setup-python, setup-node, the Python version there) merge by themselves, majors too, after 3 days and a green check. They never touch the server; a bad one turns the check red instead of breaking an app.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "minimumReleaseAge": "3 days",
+      "automerge": true,
+      "platformAutomerge": false
     }
   ],
   "kubernetes": {
