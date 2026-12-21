@@ -1,0 +1,28 @@
+# The check every pull request must pass. Renovate only auto-merges an update when it is green.
+# The steps are in .github/validate.sh, so the same check can be run on the server.
+name: validate
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - name: tools
+        run: |
+          pip install --quiet pyyaml
+          curl -sSL https://github.com/yannh/kubeconform/releases/download/v0.7.0/kubeconform-linux-amd64.tar.gz \
+            | sudo tar xz -C /usr/local/bin kubeconform
+          # rip.sh tests need these on the path (they use fakes, never a real cluster)
+          sudo apt-get install -y -qq ffmpeg mkvtoolnix >/dev/null
+      - name: validate
+        run: .github/validate.sh

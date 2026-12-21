@@ -1,0 +1,13 @@
+# Mail Rupesh when an app is broken: see platform/health/README.md. Installed by platform/health/install.sh.
+[Unit]
+Description=Check that every HomeLab app is healthy, mail if not
+After=network-online.target k3s.service
+
+[Service]
+Type=oneshot
+User=rupesh
+Group=rupesh
+Environment=KUBECONFIG=/home/rupesh/.kube/homelab
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/local/bin/homelab-health-check
+TimeoutStartSec=5min

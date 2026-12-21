@@ -19,7 +19,7 @@ apps/
 ## Rules for every app
 
 - Each folder holds everything for that app: the manifests (YAML files), the settings, and a short README.
-- Versions are **pinned**. Renovate opens a pull request for a new version, and Argo CD deploys it when you merge.
+- Versions are **pinned**. Renovate opens a pull request for a new version. Minor and patch updates merge by themselves after 3 days if the **validate** check passes; majors, databases and Nextcloud wait for you. Argo CD deploys what is merged. See [../platform/health/README.md](../platform/health/README.md).
 - Secrets are not here. They are encrypted in [`../secrets/`](../secrets/).
 - App data lives under `/srv/homelab/storage`, in volumes that k3s creates (`local-path`).
 - Every app has a **NodePort** that listens on `127.0.0.1` only. `tailscale serve` makes it reachable on your tailnet.
