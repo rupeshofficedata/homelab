@@ -9,11 +9,11 @@ step(){ printf '\n== %s\n' "$*"; }
 
 step "every YAML file parses"
 git ls-files '*.yaml' '*.yml' | python3 -c '
-import sys, yaml
+import re, sys, yaml
 bad = 0
 for f in sys.stdin.read().split():
-    try:
-        list(yaml.safe_load_all(open(f)))
+    try:   # templates (bootstrap/k3s-config.yaml) hold @NAME@ placeholders until a script fills them
+        list(yaml.safe_load_all(re.sub(r"@[A-Z0-9_]+@", "x", open(f).read())))
     except Exception as e:
         print(f"BROKEN {f}: {e}"); bad = 1
 sys.exit(bad)' || fail=1
