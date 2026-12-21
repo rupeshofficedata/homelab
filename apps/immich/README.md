@@ -29,7 +29,7 @@ flowchart LR
 
 - **Why our own Postgres.** The chart has no database, and Immich needs the vectorchord extension. One StatefulSet is simpler than an operator for one home server.
 - **The secret flow in `install.sh`.** `sops -e ... /dev/stdin` encrypts the new password without writing plain text to disk. `sops -d | kubectl apply -f -` decrypts it in memory, straight into the cluster.
-- **Memory limits.** The server may use up to 4 Gi, machine learning 2 Gi, Postgres 1 Gi. A runaway job cannot push the whole machine into heavy swap.
+- **Memory limits.** The server may use up to 4 Gi, machine learning 2 Gi, Postgres 2 Gi. A runaway job cannot push the whole machine into heavy swap.
 - **Two versions.** The chart version is in `install.sh` and `argocd/apps/immich.yaml`. The Immich version is in `values.yaml`. They are separate. Change them on purpose, or merge the Renovate pull request.
 - **Immich v4 (chart 0.14).** Postgres stays on 16 for now; v4 still supports it, and moving to Postgres 19 is a separate, later job. The chart now sets the machine-learning URL itself, so the URL in the admin page is ignored. `/cache` is a throwaway folder that is emptied on each restart. Phone apps must be v3 or newer.
 
