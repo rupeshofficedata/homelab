@@ -14,3 +14,4 @@ bootstrap/config.local.env
 # Local cache and logs
 .cache/
 *.log
+__pycache__/

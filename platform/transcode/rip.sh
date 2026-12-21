@@ -102,7 +102,7 @@ poll_log(){
   kubectl -n transcode logs "$1" 2>/dev/null | tr '\r' '\n' | grep -v '^frame=' || true
 }
 log "pod $POD started"; sleep 15
-pause_watcher & PW_PID=$!; trap 'kill $PW_PID 2>/dev/null' EXIT
+pause_watcher & PW_PID=$!; trap 'kill $PW_PID 2>/dev/null || true' EXIT   # the watcher may have ended already (pod gone)
 if [ -n "${STATE_KEY:-}" ]; then
   poll_log $POD | python3 "$BIN/pick.py" progress --dir "$STATE_DIR" --key "$STATE_KEY" --duration "$DUR" || true
 else
