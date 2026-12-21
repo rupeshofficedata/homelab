@@ -42,7 +42,7 @@ spec:
             periodSeconds: 10
           resources:
             requests: {cpu: 100m, memory: 256Mi}
-            limits: {memory: 1Gi}
+            limits: {memory: 2Gi}   # 1Gi OOM-killed during the Immich v4 migration (2026-12-21); ~700Mi at rest
           volumeMounts:
             - {name: data, mountPath: /var/lib/postgresql/data}
   volumeClaimTemplates:
