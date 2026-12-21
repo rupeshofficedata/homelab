@@ -28,6 +28,17 @@
   ],
   "packageRules": [
     {
+      "description": "Minor and patch updates of every app merge by themselves, after the release is 3 days old and the 'validate' check is green. Renovate merges (not GitHub auto-merge), so no branch protection is needed. If an app breaks, platform/health mails you within ~30 min: revert the PR.",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "minimumReleaseAge": "3 days",
+      "automerge": true,
+      "platformAutomerge": false
+    },
+    {
       "description": "Immich server and chart move together: one PR. Minor/patch auto-merge after 3 days; majors stay manual. Nightly restic backup is the safety net.",
       "matchPackageNames": [
         "ghcr.io/immich-app/immich-server",
@@ -75,6 +86,23 @@
         "major"
       ],
       "enabled": false
+    },
+    {
+      "description": "Never auto-merge: databases (Postgres; a bad update can damage data), Nextcloud (it upgrades its own database on start) and Argo CD (merging alone does nothing: argocd/install.sh must be re-run). Rupesh merges these after checking the nightly backup.",
+      "matchPackageNames": [
+        "postgres",
+        "ghcr.io/immich-app/postgres",
+        "nextcloud",
+        "argoproj/argo-cd"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "Major updates always wait for Rupesh.",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false
     }
   ],
   "kubernetes": {
