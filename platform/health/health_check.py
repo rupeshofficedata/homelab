@@ -95,14 +95,24 @@ def kubectl_json(*args):
     return json.loads(out)
 
 
+def smtp_mode(port):
+    """Port 465 is encrypted from the first byte (Gmail's default here); 587 and 25 use STARTTLS."""
+    return "ssl" if port == 465 else "starttls"
+
+
 def send(subj, body):
     s = kubectl_json("get", "secret", "smtp", "-n", "monitoring")["data"]
     v = {k: b64decode(x).decode() for k, x in s.items()}
     msg = EmailMessage()
     msg["Subject"], msg["From"], msg["To"] = subj, v["from"], v["from"]
     msg.set_content(body)
-    with smtplib.SMTP(v["host"], int(v["port"]), timeout=30) as m:
-        m.starttls()
+    port = int(v["port"])
+    if smtp_mode(port) == "ssl":
+        conn = smtplib.SMTP_SSL(v["host"], port, timeout=30)
+    else:
+        conn = smtplib.SMTP(v["host"], port, timeout=30)
+        conn.starttls()
+    with conn as m:
         m.login(v["username"], v["password"])
         m.send_message(msg)
 

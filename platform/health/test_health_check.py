@@ -97,6 +97,14 @@ class LoadState(unittest.TestCase):
         self.assertEqual(hc.load_state(empty), {})
 
 
+class Connect(unittest.TestCase):
+    def test_port_465_uses_ssl_from_the_start(self):
+        self.assertEqual(hc.smtp_mode(465), "ssl")
+
+    def test_port_587_upgrades_with_starttls(self):
+        self.assertEqual(hc.smtp_mode(587), "starttls")
+
+
 class Message(unittest.TestCase):
     def test_subject_and_body(self):
         subj, body = hc.message(["app x: Degraded"], ["pod a/b: CrashLoopBackOff"])
