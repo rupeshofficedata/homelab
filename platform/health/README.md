@@ -44,6 +44,7 @@ State (what is pending and what was already mailed) is in `/var/lib/homelab/heal
 | Minor and patch of an app (e.g. Vaultwarden 1.37 → 1.38) | Renovate merges it by itself when the release is **3 days old** and the **validate** check is green. Argo deploys it. |
 | Major (e.g. Nextcloud 34 → 35, Grafana chart 94 → 96) | PR waits for you |
 | Postgres, Nextcloud, Argo CD (any update) | PR waits for you. Check the nightly backup first |
+| Tools of the GitHub check itself (`.github/workflows`), majors too | Merge by themselves after 3 days and a green check. They never touch the server |
 
 The **validate** check (`.github/workflows/validate.yaml`, steps in `.github/validate.sh`) makes
 sure every YAML file parses, every Kubernetes file matches the Kubernetes schema
