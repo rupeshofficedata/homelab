@@ -39,7 +39,7 @@ spec:
           resources:
             requests: {cpu: 100m, memory: 256Mi}
             limits:
-              memory: 2Gi              # library scans and transcodes are the peaks
+              memory: 4Gi              # 4K 10-bit HEVC is decoded in software (the HD 530 cannot), which went past 2Gi
               gpu.intel.com/i915: 1    # the Intel iGPU (Quick Sync); see argocd/apps/intel-gpu.yaml
           volumeMounts:
             - {name: config, mountPath: /config}
