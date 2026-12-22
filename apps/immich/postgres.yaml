@@ -28,16 +28,15 @@ spec:
     spec:
       containers:
         - name: postgres
-          # Step 1 of the Postgres 16 -> 19 upgrade: the -upgrade image converts the old cluster on start
-          # (old one kept in pgdata.bak). Step 2 switches to the same tag without -upgrade.
-          image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade@sha256:2f889bba4bae8f4dea738d6211339cd062a9ff59793d8eeafc820e2874c4d5ed
+          # Postgres 19 since 2026-12-22 (upgraded from 16 with the -upgrade image; the 16 cluster sits in pgdata.bak until deleted).
+          # A future major upgrade: use that version's -upgrade tag with PGDATA=data/<new major> and PGDATAOLD=data/19.
+          image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0@sha256:a1c18549fff597b92a7b7dbe25aac3f0a284195b2ca49d89a5fb15a1a226e0c3
           env:
             - {name: POSTGRES_USER, valueFrom: {secretKeyRef: {name: immich-db, key: user}}}
             - {name: POSTGRES_PASSWORD, valueFrom: {secretKeyRef: {name: immich-db, key: password}}}
             - {name: POSTGRES_DB, valueFrom: {secretKeyRef: {name: immich-db, key: dbname}}}
             - {name: POSTGRES_INITDB_ARGS, value: "--data-checksums"}
             - {name: PGDATA, value: /var/lib/postgresql/data/19}           # Postgres 19 cluster
-            - {name: PGDATAOLD, value: /var/lib/postgresql/data/pgdata}    # the Postgres 16 cluster to upgrade
           ports:
             - {containerPort: 5432}
           readinessProbe:
