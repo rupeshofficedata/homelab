@@ -1,0 +1,12 @@
+# Jellyfin on the home network: listens on port 8096 for TVs that cannot run Tailscale.
+# The firewall (ufw, set by install.sh) only lets the home subnet in.
+[Unit]
+Description=Jellyfin on the home network (port 8096)
+
+[Socket]
+# IPv4 only: the ufw rule covers the IPv4 home subnet.
+ListenStream=0.0.0.0:8096
+FreeBind=true
+
+[Install]
+WantedBy=sockets.target

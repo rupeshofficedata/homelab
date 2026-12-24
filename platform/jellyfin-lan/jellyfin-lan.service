@@ -1,0 +1,23 @@
+# Passes each connection from port 8096 to Jellyfin's private NodePort (loopback only).
+[Unit]
+Description=Jellyfin on the home network: forward 8096 to 127.0.0.1:30096
+Requires=jellyfin-lan.socket
+After=jellyfin-lan.socket
+
+[Service]
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --connections-max=64 127.0.0.1:30096
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
