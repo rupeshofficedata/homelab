@@ -1,0 +1,8 @@
+#!/bin/sh -e
+# smartd hook: save the disk warning for homelab-health-check, which mails it (see platform/health/README.md).
+# smartd passes the warning in SMARTD_SUBJECT and SMARTD_FULLMESSAGE. Installed by platform/health/install.sh.
+spool=${HEALTH_SPOOL:-/var/lib/homelab/health/disk-warnings}
+tmp=$(mktemp "$spool/warning.XXXXXXXX")
+printf '%s\n%s\n' "$SMARTD_SUBJECT" "$SMARTD_FULLMESSAGE" > "$tmp"
+chmod 0644 "$tmp"          # the check runs as a normal user
+mv "$tmp" "$tmp.msg"       # only complete files get the .msg name
