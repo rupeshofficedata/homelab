@@ -1,4 +1,7 @@
 """Tests for health_check.py. Run: python3 -m unittest discover -s platform/health"""
+import os
+import subprocess
+import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 
@@ -116,6 +119,39 @@ class Message(unittest.TestCase):
     def test_only_fixed(self):
         subj, _ = hc.message([], ["app x: Degraded"])
         self.assertIn("all fixed", subj)
+
+
+class DiskWarnings(unittest.TestCase):
+    HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "50homelab-spool")
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.spool = tmp.name
+
+    def hook(self, subject, text):
+        env = dict(os.environ, HEALTH_SPOOL=self.spool, SMARTD_SUBJECT=subject, SMARTD_FULLMESSAGE=text)
+        subprocess.run(["sh", self.HOOK], env=env, check=True)
+
+    def test_hook_output_is_mailed_once(self):
+        self.hook("SMART error (CurrentPendingSector) on HomeLab", "Device: /dev/x\n8 pending sectors")
+        sent = []
+        self.assertEqual(hc.mail_disk_warnings(self.spool, lambda *a: sent.append(a)), 1)
+        self.assertEqual(sent, [("HomeLab disk warning: SMART error (CurrentPendingSector) on HomeLab",
+                                 "Device: /dev/x\n8 pending sectors")])
+        self.assertEqual(os.listdir(self.spool), [])
+
+    def test_kept_when_mail_fails(self):
+        self.hook("s", "t")
+
+        def broken(*_):
+            raise OSError("no network")
+        with self.assertRaises(OSError):
+            hc.mail_disk_warnings(self.spool, broken)
+        self.assertEqual(len(os.listdir(self.spool)), 1)
+
+    def test_missing_folder_is_fine(self):
+        self.assertEqual(hc.mail_disk_warnings(self.spool + "/none", None), 0)
 
 
 if __name__ == "__main__":

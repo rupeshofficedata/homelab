@@ -8,6 +8,7 @@ and if one breaks an app, you hear about it.
 |---|---|
 | `health_check.py` | The check. Installed as `/usr/local/bin/homelab-health-check` |
 | `health-check.service`, `health-check.timer` | Run it every 15 minutes, as `rupesh` |
+| `50homelab-spool` | Hook for `smartd` (disk health): hands its warnings to the check. Installed in `/etc/smartmontools/run.d/` |
 | `install.sh` | Installs the above. Preview by default, `APPLY=1` to do it |
 | `test_health_check.py` | Tests: `python3 -m unittest discover -s platform/health` |
 
@@ -20,6 +21,20 @@ and if one breaks an app, you hear about it.
 A problem is mailed only when two checks in a row see it (15+ minutes), so a normal rollout
 never mails you. Each problem is mailed once, and you get a second mail when it is fixed.
 Finished job pods (like the transcode pods) are ignored.
+
+## Disk warnings
+
+`smartd` watches every disk and warns when one starts to fail (bad sectors, failed self-test).
+The hook saves the warning in `/var/lib/homelab/health/disk-warnings/`; the next check mails it
+and deletes the file only after the mail was sent, so nothing is lost while the network is down.
+
+Test it (sends one real mail within 15 minutes):
+
+```bash
+sudo env SMARTD_SUBJECT="test" SMARTD_FULLMESSAGE="only a test" /usr/share/smartmontools/smartd-runner
+```
+
+## Mail
 
 Mail goes through the same Gmail account as Grafana and Vaultwarden (the `smtp` secret in
 namespace `monitoring`, from `platform/smtp/install.sh`), from and to that address.

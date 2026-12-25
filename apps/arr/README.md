@@ -41,6 +41,8 @@ The API keys that connect the apps live only in the apps' own settings, never in
 - **4K playback.** The server's Intel GPU can decode HEVC but HEVC encoding is off, and 4K HDR tone-mapping is slow on it. TVs and phones that play 4K HEVC directly are fine. An old browser or device may stutter on a 4K file: in Seerr nothing changes, but in Jellyfin pick a lower quality or use the Jellyfin app instead of the browser.
 - **A wrong or bad release** (wrong language, fake, poor quality): in Radarr or Sonarr open the movie or episode → History → the grab → **Blocklist and search**. It will never grab that release again.
 - **A request that never arrives** usually means no release matched the rules (for example, no English or Hindi audio yet). Radarr and Sonarr keep looking every few hours.
+- **Season numbers.** Seerr must use TVDB for shows and anime (Settings → Metadata Providers), because Sonarr does.
+  With TMDB, "Bleach season 2" in Seerr is season 17 in Sonarr, and the wrong season gets downloaded.
 - **Requests for the whole family**: open Seerr, sign in with the same name and password as Jellyfin, search, press Request, and wait for the "available" email.
 
 ## Files

@@ -8,6 +8,10 @@ Every 15 minutes (health-check.timer) it reads the Argo CD apps and all pods and
 A problem must be seen on two runs in a row before it is mailed (so a normal 2-minute rollout
 never mails), it is mailed once, and you get a second mail when it is fixed.
 
+It also mails disk warnings: smartd (the disk health service) runs the hook 50homelab-spool, which
+drops each warning as a *.msg file in SPOOL. A file is deleted only after its mail was sent, so a
+warning raised while Gmail or the cluster is down is mailed later.
+
 Mail goes through the Gmail account in the `smtp` secret (namespace monitoring, made by
 platform/smtp/install.sh), from and to the same address.
 
@@ -15,6 +19,7 @@ platform/smtp/install.sh), from and to the same address.
   health_check.py --dry-run  print what is wrong now; no mail, no state change
   health_check.py --test-mail  send one test mail (to check the Gmail settings)
 """
+import glob
 import json
 import os
 import smtplib
@@ -25,6 +30,7 @@ from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 
 STATE = os.environ.get("HEALTH_STATE", "/var/lib/homelab/health/state.json")
+SPOOL = os.environ.get("HEALTH_SPOOL", "/var/lib/homelab/health/disk-warnings")
 BAD_WAITING = {"CrashLoopBackOff", "ImagePullBackOff", "ErrImagePull", "CreateContainerConfigError"}
 OOM_WINDOW = timedelta(minutes=30)
 
@@ -117,11 +123,26 @@ def send(subj, body):
         m.send_message(msg)
 
 
+def mail_disk_warnings(spool, mailer):
+    """Mail every waiting disk warning (first line = subject, rest = text), oldest first. Return how many."""
+    paths = sorted(glob.glob(os.path.join(spool, "*.msg")), key=os.path.getmtime)
+    for path in paths:
+        with open(path, errors="replace") as f:
+            subject, _, body = f.read().partition("\n")
+        mailer(f"HomeLab disk warning: {subject.strip() or 'no details'}", body.strip() or "(no text)")
+        os.remove(path)                    # only reached when the mail went out
+    return len(paths)
+
+
 def main(argv):
     if "--test-mail" in argv:
         send("HomeLab: test mail from the health check", "If you can read this, problem mails will reach you.")
         print("test mail sent")
         return 0
+    if "--dry-run" not in argv:
+        sent = mail_disk_warnings(SPOOL, send)
+        if sent:
+            print(f"mailed: {sent} disk warning(s)")
     now = datetime.now(timezone.utc)
     problems = find_problems(kubectl_json("get", "applications", "-n", "argocd")["items"],
                              kubectl_json("get", "pods", "-A")["items"], now)

@@ -1,7 +1,7 @@
 # apps/homarr/
 
 The start page at `https://home.<tailnet>.ts.net`. Everyone logs in and sees their own board:
-the **Family** board (photo slideshow, what's new, your requests, coming soon, app buttons) or,
+the **Family** board (app buttons, what is coming to Jellyfin, newly added, release calendar) or,
 for admins, the **Admin** board (downloads, indexers, all requests, status of every app).
 Homarr replaced Homepage because Homepage cannot tell who is looking.
 
@@ -18,5 +18,9 @@ Homarr replaced Homepage because Homepage cannot tell who is looking.
   An init container copies `/etc/nginx` into a writable folder, because Homarr renders its nginx config there at start.
 - **App keys** (Jellyfin, Seerr, Radarr, ...) are entered in Homarr's own screens and stored encrypted in its database.
   A restore needs both the database (nightly backup, tag `homarr`) and `secrets/homarr.enc.yaml`.
-- **Apps are reached inside the cluster**, for example `http://seerr.arr.svc.cluster.local:5055`, not through Tailscale.
+- **Two addresses per app.** Integrations and the status check use the address inside the cluster
+  (`http://seerr.arr.svc.cluster.local:5055`). The app's own link must be the Tailscale one
+  (`https://seerr.<tailnet>.ts.net`): it is what opens on a phone, and Homarr also uses it for posters.
+- **Who sees which board.** Homarr adds everyone to the `everyone` group at sign-in; its home board is Family
+  (view only). Admins have Admin as their home board.
 - Published with `bootstrap/scripts/06-tailscale-services.sh` (`svc:home` → `127.0.0.1:30575`).
