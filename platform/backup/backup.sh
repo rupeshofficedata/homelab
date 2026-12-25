@@ -112,6 +112,7 @@ fi
 # --- 5. Jellyfin: users, settings, watch history ------------------------------------
 # Skipped when the app is not installed. Movies and shows are not saved here.
 # The database is in use: save safe copies and leave out the live files and the logs.
+# Scrubbing previews (data/trickplay, ~8 GB) are left out too: Jellyfin rebuilds them.
 jellyfin_config=$(first_match "${JELLYFIN_CONFIG_GLOB:-/nonexistent}")
 if [[ -n $jellyfin_config ]]; then
   mkdir -p "$dump_dir/jellyfin-db"
@@ -120,7 +121,8 @@ if [[ -n $jellyfin_config ]]; then
   done
   restic backup "$jellyfin_config" "$dump_dir/jellyfin-db" --tag jellyfin --host "$TAG_HOST" \
     --exclude "$jellyfin_config/data/*.db" --exclude "$jellyfin_config/data/*.db-*" \
-    --exclude "$jellyfin_config/log" --exclude "$jellyfin_config/data/transcodes"
+    --exclude "$jellyfin_config/log" --exclude "$jellyfin_config/data/transcodes" \
+    --exclude "$jellyfin_config/data/trickplay"
   keep_recent jellyfin 6
 fi
 
