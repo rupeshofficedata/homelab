@@ -16,6 +16,7 @@ DEFAULT_SPEED = {"2160": 1.5, "1080": 4.0}   # times real time, incl. pauses (me
 ACTIVE = ("queued", "waiting", "converting", "paused")
 
 UNKNOWN = "not known yet — still looking"
+DOWNLOADING = "not known yet — still downloading"
 PENDING = "not known yet — waiting for approval"
 PAUSED = "paused — GPU busy, continues by itself"
 SHRINKING = "Ready to watch · being made smaller in background"
@@ -230,8 +231,21 @@ def _movie_item(r, it, m, mqueue, states, now, speed):
         eta = convert_eta(runtime, res, _queue_ahead_min(states, now, f"movie-{m['id']}"), speed,
                           max(eta, now)) if runtime else None
     it["eta"] = eta
-    it["eta_text"] = eta_text(eta, now)
+    it["eta_text"] = eta_text(eta, now) if eta else DOWNLOADING
     return it
+
+
+def _sonarr_seasons(requested, s):
+    """Requests made before Seerr used TVDB can carry another season number than Sonarr (Bleach 2 = 17).
+
+    If Sonarr neither tracks nor has the requested seasons, follow the seasons it does track.
+    """
+    known = {x.get("seasonNumber"): x for x in (s or {}).get("seasons") or []}
+    for n in requested:
+        x = known.get(n) or {}
+        if x.get("monitored") or (x.get("statistics") or {}).get("episodeFileCount"):
+            return requested
+    return {n for n, x in known.items() if n and x.get("monitored")} or requested
 
 
 def _tv_item(r, it, s, squeue, episodes, states, now):
@@ -241,6 +255,8 @@ def _tv_item(r, it, s, squeue, episodes, states, now):
         it.update(step="Waiting for approval", eta_text=PENDING)
         return it
     seasons = {x.get("seasonNumber") for x in r.get("seasons") or []}
+    if seasons:
+        seasons = _sonarr_seasons(seasons, s)
     eps = [e for e in (episodes.get(s["id"], []) if s else [])
            if (not seasons or e.get("seasonNumber") in seasons) and e.get("monitored", True)
            and (parse_time(e.get("airDateUtc")) or now) <= now]
@@ -271,14 +287,14 @@ def _tv_item(r, it, s, squeue, episodes, states, now):
     it["progress"] = round(100 * have / len(eps), 1) if eps else None
     etas = [parse_time(x.get("estimatedCompletionTime")) for x in q]
     it["eta"] = None if None in etas else max(etas)
-    it["eta_text"] = eta_text(it["eta"], now)
+    it["eta_text"] = eta_text(it["eta"], now) if it["eta"] else DOWNLOADING
     return it
 
 
 # ---------- HTML ----------
 CSS = """
 :root{--gold:#E0A030;--teal:#1F6A73;--bg:#fff;--fg:#1d2326;--muted:#5d686d;--line:#e4e1da}
-@media (prefers-color-scheme:dark){:root{--bg:#161b1d;--fg:#eef1f2;--muted:#9aa6ab;--line:#2a3336}}
+@media (prefers-color-scheme:dark){:root{--teal:#5FB9C4;--bg:#161b1d;--fg:#eef1f2;--muted:#9aa6ab;--line:#2a3336}}
 *{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;
 background:var(--bg);color:var(--fg)}h1{font-size:17px;margin:12px 14px 4px;font-weight:650}
 .upd{font-size:12px;color:var(--muted);margin:0 14px 6px}ul{list-style:none;margin:0;padding:0 8px 8px}
@@ -320,7 +336,7 @@ def _steps(it):
     out = []
     for i, n in enumerate(names):
         cls = "done" if i < cur else "now" if i == cur else ""
-        mark = "✔ " if i < cur else "" if i == cur else "○ "
+        mark = "✔\ufe0e " if i < cur else "" if i == cur else "○ "
         out.append(f'<span class="s {cls}">{mark}{html.escape(n)}</span>')
     return "".join(out)
 

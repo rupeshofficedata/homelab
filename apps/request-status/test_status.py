@@ -1,6 +1,7 @@
 """Tests for status.py (run: cd apps/request-status && python3 -m unittest -v test_status)."""
 import json
 import os
+import re
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -117,12 +118,13 @@ class BuildItems(unittest.TestCase):
         items = build([req()], movies=[movie(runtime=0)], rqueue=[mqueue(size=16e9, eta=eta)])
         self.assertTrue(items[0]["will_convert"])      # movies: size alone decides
         self.assertIsNone(items[0]["eta"])
-        self.assertEqual(items[0]["eta_text"], "not known yet — still looking")
+        self.assertEqual(items[0]["eta_text"], "not known yet — still downloading")
 
     def test_stalled_download_has_no_eta(self):
         items = build([req()], movies=[movie()], rqueue=[mqueue(eta=None)])
         self.assertEqual(items[0]["step"], "Downloading")
         self.assertIsNone(items[0]["eta"])
+        self.assertEqual(items[0]["eta_text"], "not known yet — still downloading")
 
     def test_requester_first_name_only(self):
         self.assertEqual(build([req(who="Shreya Kumar")])[0]["requester"], "Shreya")
@@ -156,6 +158,30 @@ class TvItems(unittest.TestCase):
         r = req(kind="tv", tmdb=55, tvdb=900, seasons=[2], media_status=5)
         it = build([r], series=self.series, episodes=self.eps(10))[0]
         self.assertEqual(it["step"], "Ready to watch")
+
+    # Bleach: requested as season 2 (TMDB numbering), but Sonarr (TVDB) downloads it as season 17.
+    def renumbered(self, files_in_2=0, monitored_2=False):
+        series = [dict(self.series[0], seasons=[
+            {"seasonNumber": 0, "monitored": True},
+            {"seasonNumber": 2, "monitored": monitored_2, "statistics": {"episodeFileCount": files_in_2}},
+            {"seasonNumber": 17, "monitored": True, "statistics": {"episodeFileCount": 3}}])]
+        eps = {40: [{"id": 200 + n, "seasonNumber": 17, "hasFile": n <= 3, "monitored": True,
+                     "airDateUtc": iso(NOW - timedelta(days=30))} for n in range(1, 6)]
+               + [{"id": 300 + n, "seasonNumber": 2, "hasFile": n <= files_in_2, "monitored": monitored_2,
+                   "airDateUtc": iso(NOW - timedelta(days=30))} for n in range(1, 6)]}
+        q = [{"seriesId": 40, "episodeId": 204, "seasonNumber": 17, "size": 1e9, "sizeleft": 1e9}]
+        r = req(kind="tv", tmdb=55, tvdb=900, seasons=[2])
+        return build([r], series=series, squeue=q, episodes=eps)[0]
+
+    def test_tv_request_with_other_season_number_follows_sonarr(self):
+        it = self.renumbered()
+        self.assertEqual(it["step"], "Downloading")
+        self.assertEqual(it["detail"], "Season 17 · 3 of 5 episodes")
+        self.assertEqual(it["eta_text"], "not known yet — still downloading")
+
+    def test_tv_request_keeps_its_season_when_sonarr_tracks_it_or_has_files(self):
+        self.assertEqual(self.renumbered(monitored_2=True)["step"], "Searching")
+        self.assertEqual(self.renumbered(files_in_2=2)["step"], "Searching")
 
 
 class Helpers(unittest.TestCase):
@@ -245,6 +271,24 @@ class Render(unittest.TestCase):
     def test_render_updated_ago(self):
         out = status.render_html([], NOW, NOW - timedelta(minutes=3), "https://s")
         self.assertIn("updated 3 min ago", out)
+
+    def test_text_colours_are_readable_in_light_and_dark(self):
+        def lum(h):
+            c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+            c = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+            return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+        light, dark = status.CSS.split("prefers-color-scheme:dark")
+        theme = dict(re.findall(r"--(\w+):#([0-9A-Fa-f]{6})", light))
+        for name, block in (("light", ""), ("dark", dark)):
+            theme = {**theme, **dict(re.findall(r"--(\w+):#([0-9A-Fa-f]{6})", block))}
+            bg = "ffffff" if name == "light" else theme["bg"]
+            for colour in ("teal", "muted", "fg"):
+                a, b = sorted((lum(theme[colour]), lum(bg)))
+                self.assertGreaterEqual((b + 0.05) / (a + 0.05), 4.5, f"{colour} in {name}")
+
+    def test_check_mark_is_text_not_emoji(self):
+        out = status.render_html(build([req()]), NOW, NOW, "https://s")
+        self.assertIn("\u2714\ufe0e", out)   # without it iPhones draw a dark grey emoji
 
     def test_max_12_rows(self):
         reqs = [req(rid=i, tmdb=1000 + i) for i in range(20)]

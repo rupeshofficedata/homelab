@@ -25,7 +25,7 @@ Under the title: the file, for example `4K HDR10+ · 10.9 GB · English + Hindi`
   (`/srv/homelab/data/transcode/state/speed.json`). While the AI chat or Immich uses the GPU, the conversion
   pauses ("paused — GPU busy, continues by itself"), so the time can slip.
 - **Into Jellyfin:** Radarr and Sonarr tell Jellyfin about each new file straight away (`apps/arr/configure-media.sh`).
-- **"not known yet — still looking"** means there is no honest estimate yet (no copy found, or the download is stalled).
+- **"not known yet — still looking"** means there is no honest estimate yet (no copy found). **"still downloading"** means it is in the download queue, but waiting or stalled.
 
 The card refreshes every minute. If Seerr, Radarr or Sonarr is down, it keeps the last thing it knew and says
 "updated N min ago" at the top.
