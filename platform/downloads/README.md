@@ -1,10 +1,10 @@
 # platform/downloads/
 
-Every 10 minutes: **helps slow downloads, replaces dead ones.**
+Every 5 minutes: **helps slow downloads, replaces dead ones.**
 
 | When | What happens |
 |---|---|
-| Under 100 KB/s for 30 minutes | Adds public trackers and asks all trackers for new people to download from. Again every hour while it stays slow. |
+| Under 100 KB/s for 15 minutes | Adds public trackers and asks all trackers for new people to download from. Again every hour while it stays slow. |
 | 24 hours with no data, or so slow that it needs 3 more days | Looks for another copy in Sonarr/Radarr, with the usual quality and language rules. |
 | Another good copy exists | Fetches that one, then removes the old one and blocks it, so it is never picked again. |
 | No other copy | Keeps the old one, keeps refreshing, looks again the next day. |
