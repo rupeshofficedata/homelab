@@ -7,7 +7,7 @@ MB = 1_000_000
 
 def torrent(**k):
     t = dict(hash="aa", name="x", state="stalledDL", completed=0, amount_left=1000 * MB, private=False,
-             category="sonarr", time_active=0, last_activity=0)
+             category="sonarr", time_active=0, last_activity=0, progress=0.5)
     t.update(k)
     return t
 
@@ -118,6 +118,43 @@ class Pick(unittest.TestCase):
 
     def test_movies_have_no_episodes(self):
         self.assertTrue(s.pick_release([release(mappedEpisodeInfo=None)], "aa", set()))
+
+
+class Refresh(unittest.TestCase):
+    def calls(self, rate=0, fail=None, **k):
+        e, t, got = {}, torrent(**k), []
+        s.tick(e, t, 0)
+        run(e, t, 0, 0.5, rate)
+
+        def api(path, **data):
+            got.append(path.split("/")[1])
+            if got[-1] == fail:
+                raise OSError(fail)
+        try:
+            s.refresh(e, t, ["udp://x"], api, wait=0)
+        except OSError:
+            pass
+        return got, e
+
+    def test_no_data_is_stopped_and_started(self):
+        got, e = self.calls()
+        self.assertEqual(got, ["addTrackers", "stop", "start"])
+        self.assertNotIn("stopped_by_us", e)
+
+    def test_stuck_near_the_end_is_stopped_and_started(self):
+        self.assertEqual(self.calls(rate=1000, progress=0.99)[0][-2:], ["stop", "start"])
+
+    def test_slow_but_moving_is_only_asked_for_peers(self):
+        self.assertEqual(self.calls(rate=1000)[0], ["addTrackers", "reannounce"])
+
+    def test_forced_is_never_stopped(self):
+        self.assertNotIn("stop", self.calls(state="forcedDL")[0])
+
+    def test_failed_start_is_remembered(self):
+        self.assertTrue(self.calls(fail="start")[1]["stopped_by_us"])
+
+    def test_private_gets_no_trackers(self):
+        self.assertNotIn("addTrackers", self.calls(private=True)[0])
 
 
 class FakeArr:
