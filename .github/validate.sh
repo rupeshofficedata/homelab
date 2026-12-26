@@ -43,7 +43,7 @@ else
 fi
 
 step "unit tests"
-for d in platform/transcode platform/health apps/request-status; do
+for d in platform/transcode platform/health platform/downloads apps/request-status; do
   (cd "$d" && python3 -m unittest -q 2>&1 | tail -2) || fail=1
 done
 for t in $(git ls-files 'platform/*/test_*.sh'); do bash "$t" >/dev/null || { echo "FAILED $t"; fail=1; }; done
