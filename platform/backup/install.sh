@@ -58,6 +58,7 @@ NEXTCLOUD_FILES=$HOMELAB_ROOT/files
 JELLYFIN_CONFIG_GLOB=$HOMELAB_ROOT/storage/*_jellyfin_jellyfin-config
 ARR_CONFIG_GLOB=$HOMELAB_ROOT/storage/*_arr_*-config
 HOMARR_DATA_GLOB=$HOMELAB_ROOT/storage/*_homarr_homarr-data
+POCKET_ID_DATA_GLOB=$HOMELAB_ROOT/storage/*_pocket-id_pocket-id-data
 ENV
 
 # 5. Install the settings, the script and the timer. Then start the timer.

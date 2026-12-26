@@ -36,6 +36,7 @@ A solid line is data moving. A dotted line is configuration moving. No photos an
 | **Jellyfin** | Media server. Reads `/srv/homelab/data/media`. |
 | **qBittorrent** | Torrent client. Saves to `/srv/homelab/data/torrents` (same filesystem as the library, for hardlinks). |
 | **Arr stack** | Seerr (family requests), Radarr (movies), Sonarr (TV and anime), Prowlarr (torrent sites), FlareSolverr. Radarr and Sonarr see the whole `/srv/homelab/data`, so imports are hardlinks. |
+| **Pocket ID** | Sign-in with a passkey for the other apps. |
 | **Homarr** | Start page with a board per person. Shows the "Coming to Jellyfin" card (`apps/request-status`). |
 | **Browser** | Headless Chromium that Claude Code drives for jobs only a web page can do (`apps/browser`). Off unless in use; reachable only from the server. |
 | **Convert queue** | Shrinks oversized new movies and episodes on the GPU when it is free (`platform/transcode`). |

@@ -17,6 +17,7 @@ Every app has its own HTTPS name, with no port number:
 | Sonarr | `https://sonarr.<tailnet>.ts.net` |
 | Prowlarr | `https://prowlarr.<tailnet>.ts.net` |
 | "Coming to Jellyfin" card (shown inside Homarr) | `https://status.<tailnet>.ts.net` |
+| Pocket ID (passkey sign-in) | `https://id.<tailnet>.ts.net` |
 
 The names belong to the tailnet, not to one computer. After a move to a new PC,
 run `bootstrap/scripts/06-tailscale-services.sh` there and the phone apps keep working.
@@ -37,13 +38,13 @@ run `bootstrap/scripts/06-tailscale-services.sh` there and the phone apps keep w
        "svc:prometheus": ["tag:homelab"], "svc:home": ["tag:homelab"],
        "svc:seerr": ["tag:homelab"], "svc:radarr": ["tag:homelab"],
        "svc:sonarr": ["tag:homelab"], "svc:prowlarr": ["tag:homelab"],
-       "svc:status": ["tag:homelab"],
+       "svc:status": ["tag:homelab"], "svc:id": ["tag:homelab"],
      },
    },
    ```
 
    Who may reach what is in [`tailscale-policy.hujson`](tailscale-policy.hujson): admins get everything,
-   family members (role **Member**) get only the 7 family services on https. Paste the whole file into the
+   family members (role **Member**) get only the 8 family services on https. Paste the whole file into the
    JSON editor; put real logins in its `tests` there only (this repo is public). The editor runs the tests
    before it saves. Family members need `svc:status` next to `svc:home`, or the "Coming to Jellyfin"
    widget stays empty for them.
