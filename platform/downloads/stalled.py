@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""stalled.py - help slow downloads, replace dead ones. Run by stalled-downloads.timer every 10 minutes.
+"""stalled.py - help slow downloads, replace dead ones. Run by stalled-downloads.timer every 5 minutes.
 
-1. Slow for 30 minutes: add public trackers (not to private torrents) and ask all trackers for new peers, hourly.
+1. Slow for 15 minutes: add public trackers (not to private torrents) and ask all trackers for new peers, hourly.
 2. Dead (24 hours in which it got nothing, or so little that it needs 3 more days): look for another copy in
    Sonarr/Radarr. Only if there is a good one: fetch that, then remove and blocklist the old one.
    No other copy: keep it, keep refreshing, look again the next day.
@@ -20,7 +20,7 @@ import urllib.parse
 import urllib.request
 
 WINDOW = 24 * 3600         # judge a download on its last 24 active hours
-SLOW_AFTER = 1800          # seconds of slow speed before refreshing
+SLOW_AFTER = 900           # seconds of slow speed before refreshing
 SLOW_RATE = 100_000        # bytes/s
 MAX_WAIT = 3 * 86400       # dead if the rest would take longer than this
 REFRESH_EVERY = 3600

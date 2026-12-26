@@ -1,8 +1,9 @@
 [Unit]
-Description=Check for slow and dead downloads every 10 minutes
+Description=Check for slow and dead downloads every 5 minutes
 
 [Timer]
-OnCalendar=*:5/10
+OnCalendar=*:2/5
+AccuracySec=1s
 Persistent=true
 
 [Install]

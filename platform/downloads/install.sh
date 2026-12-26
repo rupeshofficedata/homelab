@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # install.sh - set up the job that refreshes slow downloads and replaces dead ones (see README.md).
 #  - turns on qBittorrent's own "add trackers from a URL to new downloads" (the job uses the same list)
-#  - copies stalled.py to /usr/local/lib/homelab and starts stalled-downloads.timer (every 10 minutes)
+#  - copies stalled.py to /usr/local/lib/homelab and starts stalled-downloads.timer (every 5 minutes)
 # Needs platform/transcode/install.sh first (/etc/homelab/transcode.env holds the Radarr and Sonarr keys).
 # Preview by default. APPLY=1 to do it.
 source "$(dirname "$0")/../../bootstrap/scripts/lib.sh"

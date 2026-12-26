@@ -51,6 +51,13 @@ class Verdict(unittest.TestCase):
     def test_new_download_is_left_alone(self):
         self.assertEqual(self.verdict(0.2, 0), (False, False))
 
+    def test_slow_after_fifteen_minutes_not_before(self):
+        e, t = {}, torrent()
+        s.tick(e, t, 0)
+        self.assertFalse(s.is_slow(e) or run(e, t, 0, 1 / 6, step=300) and s.is_slow(e))   # 10 minutes
+        run(e, t, 600, 1 / 12, step=300)
+        self.assertTrue(s.is_slow(e))                                                       # 15 minutes
+
     def test_no_data_for_an_hour_is_slow_not_dead(self):
         self.assertEqual(self.verdict(1, 0), (True, False))
 

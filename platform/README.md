@@ -5,7 +5,7 @@ Services that support the apps.
 ```text
 platform/
   backup/       the nightly backup (restic + systemd timer)
-  downloads/    every 10 minutes: refreshes slow downloads and replaces dead ones
+  downloads/    every 5 minutes: refreshes slow downloads and replaces dead ones
   health/       every 15 minutes: mails you when an app is broken or a disk starts to fail
   jellyfin-lan/ Jellyfin on the home Wi-Fi (port 8096) for smart TVs and AirPlay
   monitoring/   Prometheus and Grafana (deployed by Argo CD)
