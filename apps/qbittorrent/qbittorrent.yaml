@@ -22,9 +22,10 @@ spec:
     metadata: {labels: {app: qbittorrent}}
     spec:
       enableServiceLinks: false
-      # Resolve names via Cloudflare, not the node's resolver. qBittorrent never needs cluster DNS.
-      dnsPolicy: None
-      dnsConfig: {nameservers: [1.1.1.1, 1.0.0.1], options: [{name: ndots, value: "1"}]}
+      # Use the cluster's DNS, like the arr apps. The ISP intercepts plain DNS sent straight to 1.1.1.1,
+      # so many search and tracker names came back wrong or not at all.
+      dnsPolicy: ClusterFirst
+      dnsConfig: {options: [{name: ndots, value: "1"}]}
       automountServiceAccountToken: false
       securityContext: {runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000}
       containers:
