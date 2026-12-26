@@ -4,7 +4,7 @@
 //
 // Who gets what:
 //   admins (you)   everything: all services, SSH and every port on the server, all devices.
-//   family members only the 7 family services below on https (tcp:443), and their own devices.
+//   family members only the 8 family services below on https (tcp:443), and their own devices.
 //                  Not qBittorrent, Grafana, Prometheus, Radarr, Sonarr, Prowlarr, or SSH.
 // A new service (06-tailscale-services.sh) needs a line in autoApprovers and, if it is for the
 // family, a place in the family grant.
@@ -22,6 +22,7 @@
       "svc:home":        ["tag:homelab"],
       "svc:seerr":       ["tag:homelab"],
       "svc:status":      ["tag:homelab"],
+      "svc:id":          ["tag:homelab"],
       "svc:qbittorrent": ["tag:homelab"],
       "svc:grafana":     ["tag:homelab"],
       "svc:prometheus":  ["tag:homelab"],
@@ -35,10 +36,10 @@
     // Admins (and the owner): everything.
     {"src": ["autogroup:admin", "autogroup:owner"], "dst": ["*"], "ip": ["*"]},
 
-    // Family: the family apps only. home = Homarr, status = "Coming to Jellyfin" card inside it.
+    // Family: the family apps only. home = Homarr, status = "Coming to Jellyfin" card inside it. id = Pocket ID sign-in.
     {
       "src": ["autogroup:member"],
-      "dst": ["svc:jellyfin", "svc:immich", "svc:nextcloud", "svc:vault", "svc:home", "svc:seerr", "svc:status"],
+      "dst": ["svc:jellyfin", "svc:immich", "svc:nextcloud", "svc:vault", "svc:home", "svc:seerr", "svc:status", "svc:id"],
       "ip":  ["tcp:443"],
     },
 
@@ -54,7 +55,7 @@
     },
     {
       "src":    "FAMILY_EMAIL",
-      "accept": ["svc:jellyfin:443", "svc:home:443", "svc:status:443", "svc:seerr:443"],
+      "accept": ["svc:jellyfin:443", "svc:home:443", "svc:status:443", "svc:seerr:443", "svc:id:443"],
       "deny":   ["svc:qbittorrent:443", "svc:grafana:443", "svc:prometheus:443", "svc:radarr:443", "tag:homelab:22"],
     },
   ],

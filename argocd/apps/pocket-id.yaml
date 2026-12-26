@@ -1,0 +1,17 @@
+# Pocket ID: passkey sign-in. Secret `pocket-id` (address, encryption key) is created by apps/pocket-id/install.sh.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pocket-id
+  namespace: argocd
+spec:
+  project: default
+  destination: {server: https://kubernetes.default.svc, namespace: pocket-id}
+  source:
+    repoURL: https://github.com/rupeshofficedata/homelab.git
+    targetRevision: main
+    path: apps/pocket-id
+    directory: {include: "pocket-id.yaml"}
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true]

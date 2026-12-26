@@ -160,6 +160,19 @@ if [[ -n $homarr_data ]]; then
   keep_recent homarr 6
 fi
 
+# --- 6c. Pocket ID: users, passkeys and connected apps ----------------------------------------
+# Skipped when the app is not installed. A restore also needs the key in secrets/pocket-id.enc.yaml.
+pocket_id_data=$(first_match "${POCKET_ID_DATA_GLOB:-/nonexistent}")
+if [[ -n $pocket_id_data ]]; then
+  mkdir -p "$dump_dir/pocket-id-db"
+  for db in "$pocket_id_data"/*.db; do
+    [[ -e $db ]] && sqlite_copy "$db" "$dump_dir/pocket-id-db/$(basename "$db")"
+  done
+  restic backup "$pocket_id_data" "$dump_dir/pocket-id-db" --tag pocket-id --host "$TAG_HOST" \
+    --exclude "$pocket_id_data/*.db" --exclude "$pocket_id_data/*.db-*"
+  keep_recent pocket-id 6
+fi
+
 # --- 7. Integrity check (Sundays) ----------------------------------------------------
 # Check the repository structure and read a random 5% of the data.
 # Over many weeks this finds damage without reading everything each time.

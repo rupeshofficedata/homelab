@@ -31,6 +31,8 @@ flowchart LR
 - **Approval.** Family accounts can request but not auto-approve. Rupesh gets an email for each request.
 - **Seeding.** Ratio 1.0 or 7 days, then the torrent stops and is removed. The library copy stays.
 - **Free space floor.** Radarr and Sonarr stop importing when less than 50 GB is free on the drive.
+- **No login page in Radarr, Sonarr and Prowlarr.** Tailscale already lets only the admin reach them, so their login is
+  set to `External` (`<AuthenticationMethod>` in each `config.xml`). API calls still need a key.
 - **No VPN.** Downloads use the home connection.
 - **Settings and history** are in the nightly backup (tag `arr`). The movies themselves are not.
 

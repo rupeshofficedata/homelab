@@ -78,7 +78,7 @@ In Immich Admin → Video Transcoding set Hardware Acceleration back to **Disabl
 APPLY=1 ./argocd/install.sh
 ```
 
-Then run the `install.sh` of each app that has one (Immich, Vaultwarden, Nextcloud, Homarr, request-status, then `platform/transcode/install.sh`). The encrypted secret files are already in the repo, so the scripts decrypt them with your age key and apply them. Argo CD then creates all the apps, with empty data.
+Then run the `install.sh` of each app that has one (Immich, Vaultwarden, Nextcloud, Homarr, Pocket ID, request-status, then `platform/transcode/install.sh`). The encrypted secret files are already in the repo, so the scripts decrypt them with your age key and apply them. Argo CD then creates all the apps, with empty data.
 
 ### 5. Pause Argo CD and stop the apps
 

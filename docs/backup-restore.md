@@ -10,6 +10,7 @@ Every night the server copies its important data to the external drive. This pag
 | Immich database (albums, faces) | `pg_dump` through `kubectl exec`, saved in the same snapshot | A dump is safe while the database runs. Copying live database files is not. |
 | Vaultwarden (passwords) | `vaultwarden backup` makes a safe copy of the SQLite file, then restic saves the `/data` folder | Also every 5 minutes to the 4 TB disk and Google Drive: see [Vaultwarden mirror](#vaultwarden-mirror) |
 | Jellyfin users, settings, watch history | A safe copy of `jellyfin.db` (SQLite online backup), then restic saves the config folder without the live database files and logs | Movies and shows are not saved |
+| Pocket ID (users, passkeys, connected apps) | Safe copies of its two databases, then restic saves the data folder without the live ones | A restore needs `secrets/pocket-id.enc.yaml` |
 | Homarr (start page users, boards, saved app keys) | A safe copy of `db.sqlite`, then restic saves the data folder without the live database and the Redis cache | The saved app keys need `secrets/homarr.enc.yaml` to be read after a restore |
 | Nextcloud files and database | Maintenance mode on, `pg_dump`, restic saves app volume, `/srv/homelab/files` and the dump, maintenance mode off | Users cannot write while the backup runs |
 
