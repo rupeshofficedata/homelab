@@ -1,0 +1,17 @@
+# Helps slow downloads, replaces dead ones: see platform/downloads/README.md. Installed by platform/downloads/install.sh.
+[Unit]
+Description=Refresh slow downloads and replace dead ones
+After=network-online.target k3s.service
+ConditionPathExists=/etc/homelab/transcode.env
+
+[Service]
+Type=oneshot
+User=rupesh
+Group=rupesh
+Environment=KUBECONFIG=/home/rupesh/.kube/homelab
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=/etc/homelab/transcode.env
+StateDirectory=homelab-downloads
+ExecStart=/usr/bin/python3 /usr/local/lib/homelab/stalled.py
+TimeoutStartSec=20min
+Nice=10

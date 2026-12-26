@@ -1,0 +1,9 @@
+[Unit]
+Description=Check for slow and dead downloads every 10 minutes
+
+[Timer]
+OnCalendar=*:5/10
+Persistent=true
+
+[Install]
+WantedBy=timers.target
