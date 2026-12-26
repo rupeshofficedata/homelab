@@ -1,4 +1,4 @@
-# VERSION: 1.9
+# VERSION: 1.10
 # AUTHORS: Lyra Aranha (lyra@lazulyra.com)
 
 import dataclasses
@@ -96,7 +96,7 @@ class yts(object):
     possible categories are ('all', 'anime', 'books', 'games', 'movies', 'music', 'pictures', 'software', 'tv').
     """
 
-    url = "https://yts.bz/"
+    url = "https://yts.pw/"
     api_url = " https://movies-api.accel.li/api/v2/list_movies.json?"
     name = "YTS"
     supported_categories = {"all": "0", "movies": "1"}
