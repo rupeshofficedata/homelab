@@ -40,6 +40,29 @@ Keep **password login on**.
 inside the cluster, over plain http that never leaves this machine. Browsers and phones always use https.
 Other apps use the same address. It must end in `/.well-known/openid-configuration`.
 
+## Connect Nextcloud
+
+1. In Pocket ID, add a client called `Nextcloud` with this callback URL, and let **all users** use it:
+
+   ```text
+   https://nextcloud.<tailnet>.ts.net/apps/user_oidc/code
+   ```
+
+2. For each person, open **Administration → Users** and add a **custom claim**: key `nextcloud_user`, value = their
+   Nextcloud account name (for example `admin`). Without it they cannot sign in to Nextcloud this way.
+   The account must already exist in Nextcloud. Nothing creates accounts by itself.
+3. On the server: `APPLY=1 ./apps/nextcloud/pocket-id.sh`. It asks for the client ID and secret.
+
+Password login stays on. The script also sets `allow_local_remote_servers`, because Nextcloud normally refuses to talk to
+private addresses. The price: signed-in Nextcloud users could make it send requests to other apps on this server.
+That is fine for family accounts. Do not give strangers an account.
+
+To undo it: `occ app:disable user_oidc` and `occ config:system:delete allow_local_remote_servers`.
+
+## Homarr
+
+Not connected. Homarr only accepts the public address, which the server cannot reach. It stays signed in for a year instead.
+
 ## Someone lost their passkey
 
 An admin can make a one-time sign-in code under **Administration → Users**. If the only admin is locked out:
