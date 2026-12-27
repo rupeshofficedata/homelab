@@ -38,4 +38,4 @@ machine-learning:
         main:
           resources:
             requests: {cpu: 100m, memory: 512Mi}
-            limits: {memory: 3Gi}   # RAM guard; 2Gi OOM-killed at smartSearch=4/ocr=2 (2026-11-19)
+            limits: {memory: 6Gi}   # room to load ViT-SO400M-16-SigLIP2-384 (~4-5 GB); 3Gi too small. 2Gi OOM-killed at smartSearch=4/ocr=2 (2026-11-19)
