@@ -48,7 +48,8 @@ Other apps use the same address. It must end in `/.well-known/openid-configurati
    https://nextcloud.<tailnet>.ts.net/apps/user_oidc/code
    ```
 
-2. For each person, open **Administration → Users** and add a **custom claim**: key `nextcloud_user`, value = their
+2. Turn on **Administration → Configuration → Features → Custom claims** (it is hidden by default). Then, for each
+   person, open **Administration → Users** → the person → **Custom claims** tab and add one: key `nextcloud_user`, value = their
    Nextcloud account name (for example `admin`). Without it they cannot sign in to Nextcloud this way.
    The account must already exist in Nextcloud. Nothing creates accounts by itself.
 3. On the server: `APPLY=1 ./apps/nextcloud/pocket-id.sh`. It asks for the client ID and secret.
