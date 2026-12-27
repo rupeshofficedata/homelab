@@ -2,6 +2,7 @@
 """stalled.py - help slow downloads, replace dead ones. Run by stalled-downloads.timer every 5 minutes.
 
 1. Slow for 15 minutes: add public trackers (not to private torrents) and ask all trackers for new peers, hourly.
+   Got nothing at all, or stuck near the end (95%+): also stop and start it, which drops the old connections.
 2. Dead (24 hours in which it got nothing, or so little that it needs 3 more days): look for another copy in
    Sonarr/Radarr. Only if there is a good one: fetch that, then remove and blocklist the old one.
    No other copy: keep it, keep refreshing, look again the next day.
@@ -24,6 +25,7 @@ SLOW_AFTER = 900           # seconds of slow speed before refreshing
 SLOW_RATE = 100_000        # bytes/s
 MAX_WAIT = 3 * 86400       # dead if the rest would take longer than this
 REFRESH_EVERY = 3600
+NEAR_END = 0.95
 SEARCH_EVERY = 86400       # after "no other copy", search again a day later
 MAX_GAP = 1800             # a longer gap between rounds (server off) does not count as waiting
 MAX_REPLACE = 2            # per round
@@ -130,10 +132,26 @@ def qbt(path, **data):
     return json.loads(out) if out[:1] in ("[", "{") else out
 
 
-def refresh(t, trackers):
+def needs_restart(entry, t):
+    """Stuck: no data at all, or slow with only the last pieces missing. Forced ones would lose their force."""
+    return not t["state"].startswith("forced") and (gained(entry, SLOW_AFTER) <= 0 or t["progress"] >= NEAR_END)
+
+
+def refresh(entry, t, trackers, api=qbt, wait=5):
     if trackers and not t["private"]:
-        qbt("torrents/addTrackers", hash=t["hash"], urls="\n".join(trackers))
-    qbt("torrents/reannounce", hashes=t["hash"])
+        api("torrents/addTrackers", hash=t["hash"], urls="\n".join(trackers))
+    if not needs_restart(entry, t):
+        api("torrents/reannounce", hashes=t["hash"])
+        return
+    entry["stopped_by_us"] = True      # saved: if starting fails, the next round starts it
+    api("torrents/stop", hashes=t["hash"])
+    time.sleep(wait)
+    start(entry, t, api)
+
+
+def start(entry, t, api=qbt):
+    api("torrents/start", hashes=t["hash"])
+    entry.pop("stopped_by_us", None)
 
 
 def main():
@@ -163,6 +181,12 @@ def main():
             continue
         entry = state.setdefault(h, {})
         if not forced:
+            if entry.get("stopped_by_us") and t["state"] == "stoppedDL" and not args.dry_run:
+                log(f"starting again: {t['name']}")
+                try:
+                    start(entry, t)
+                except (OSError, subprocess.SubprocessError) as e:
+                    log(f"could not start {t['name']}: {e}")
             if t["state"] not in ACTIVE:
                 entry["seen"] = now if "clock" in entry else 0   # waiting its turn: the clock stands still
                 continue
@@ -182,8 +206,8 @@ def main():
             if not forced and is_slow(entry) and now - entry.get("refreshed", 0) >= REFRESH_EVERY:
                 log(f"{'would refresh' if args.dry_run else 'refreshing'}: {t['name']}")
                 if not args.dry_run:
-                    refresh(t, trackers)
                     entry["refreshed"] = now
+                    refresh(entry, t, trackers)
         except (OSError, subprocess.SubprocessError, KeyError) as e:
             log(f"problem with {t['name']}: {type(e).__name__}: {e}")   # one bad item must not stop the rest
 
