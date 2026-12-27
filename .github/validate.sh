@@ -37,7 +37,7 @@ fi
 
 step "Renovate settings are valid"
 if command -v npx >/dev/null; then
-  npx --yes --package renovate@41 -- renovate-config-validator --strict renovate.json || fail=1
+  npx --yes --package renovate@45 -- renovate-config-validator --strict renovate.json || fail=1
 else
   echo "npx not installed: skipped"
 fi
