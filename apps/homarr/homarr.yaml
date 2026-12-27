@@ -37,6 +37,7 @@ spec:
           image: ghcr.io/homarr-labs/homarr:v2.17.1
           env:
             - {name: TZ, value: Asia/Kolkata}
+            - {name: AUTH_SESSION_EXPIRY_TIME, value: 365d}   # stay signed in for a year (default 30d)
             - name: SECRET_ENCRYPTION_KEY       # encrypts the app keys Homarr stores
               valueFrom: {secretKeyRef: {name: homarr, key: encryption-key}}
           ports: [{containerPort: 7575}]
