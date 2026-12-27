@@ -8,6 +8,7 @@ File sync and sharing. It needs HTTPS, so it is published with your Tailscale na
 |---|---|
 | `nextcloud.yaml` | Postgres 16 (its own StatefulSet, 5 Gi), Nextcloud (Apache) with a cron sidecar, an app volume (3 Gi), the user files in the host folder `/srv/homelab/files`, and a private NodePort 30443 |
 | `install.sh` | Creates the files folder (owned by user 33, the user Nextcloud runs as), then `secrets/nextcloud.enc.yaml` (database password, admin password, Tailscale name), and applies it. Run it before Argo CD syncs the app. |
+| `pocket-id.sh` | Optional: adds "Sign in with Pocket ID" (passkey). See [`apps/pocket-id/README.md`](../pocket-id/README.md) |
 
 Publish it: `sudo tailscale serve --bg --https=8443 http://127.0.0.1:30443`.
 
