@@ -35,7 +35,7 @@ Look at the `RESTARTS` column. A high number that keeps growing means crashes.
 | Part | Old limit | New limit | Why |
 |---|---|---|---|
 | Immich server | 4Gi | 6Gi | Making thumbnails used about 3.7 GB |
-| Machine learning (ML) | 2Gi | 3Gi | Face and search jobs on the GPU used more than 2 GB |
+| Machine learning (ML) | 3Gi | 6Gi | 2Gi OOM-killed on GPU face and search jobs; 6Gi leaves room for the big Smart Search model ViT-SO400M-16-SigLIP2-384 (~4–5 GB while it loads) |
 
 Edit the number, then `git add`, `git commit`, `git push`. Argo CD applies it by itself in about a minute.
 
