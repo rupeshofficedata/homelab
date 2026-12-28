@@ -48,7 +48,8 @@ Other apps use the same address. It must end in `/.well-known/openid-configurati
    https://nextcloud.<tailnet>.ts.net/apps/user_oidc/code
    ```
 
-2. For each person, open **Administration → Users** and add a **custom claim**: key `nextcloud_user`, value = their
+2. Turn on **Administration → Configuration → Features → Custom claims** (it is hidden by default). Then, for each
+   person, open **Administration → Users** → the person → **Custom claims** tab and add one: key `nextcloud_user`, value = their
    Nextcloud account name (for example `admin`). Without it they cannot sign in to Nextcloud this way.
    The account must already exist in Nextcloud. Nothing creates accounts by itself.
 3. On the server: `APPLY=1 ./apps/nextcloud/pocket-id.sh`. It asks for the client ID and secret.
@@ -58,6 +59,22 @@ private addresses. The price: signed-in Nextcloud users could make it send reque
 That is fine for family accounts. Do not give strangers an account.
 
 To undo it: `occ app:disable user_oidc` and `occ config:system:delete allow_local_remote_servers`.
+
+## Connect Grafana
+
+Only for admins. Grafana lets in people from the Pocket ID group `admins` and refuses everyone else.
+
+1. In Pocket ID, open **Administration → User Groups** and add a group with the name `admins` (small letters). Add yourself to it.
+2. Add a client called `Grafana` (not public), with this callback URL, and give the group `admins` access:
+
+   ```text
+   https://grafana.<tailnet>.ts.net/login/generic_oauth
+   ```
+
+3. On the server: `APPLY=1 ./platform/monitoring/pocket-id.sh`. It asks for the client ID and secret.
+   Commit the new file `secrets/grafana-pocket-id.enc.yaml`.
+
+Password login stays on. To undo it: `kubectl -n monitoring delete secret grafana-pocket-id`, then restart Grafana.
 
 ## Homarr
 

@@ -18,6 +18,7 @@ Kubernetes Secrets encrypted with **SOPS + age**. The repo is public, so this fo
 | `vaultwarden.enc.yaml` | `apps/vaultwarden/install.sh` | The web address |
 | `request-status.enc.yaml` | `apps/request-status/install.sh` | Seerr, Radarr, Sonarr and Jellyfin API keys, Homarr and Seerr addresses |
 | `grafana-admin.enc.yaml` | `argocd/install.sh` | The Grafana admin login |
+| `grafana-pocket-id.enc.yaml` | `platform/monitoring/pocket-id.sh` | The Pocket ID client for Grafana |
 | `restic.enc.yaml` | `platform/backup/install.sh` | The backup password |
 
 ## Everyday commands
