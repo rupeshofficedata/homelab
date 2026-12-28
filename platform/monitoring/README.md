@@ -9,6 +9,7 @@ Prometheus (collects numbers) and Grafana (draws graphs), installed from the `ku
 | `values.yaml` | Chart settings: 7-day data retention, small memory limits, Alertmanager off, the k3s control-plane scrapes off, the Grafana admin login from a secret, node-exporter reads the backup file |
 | `rules.yaml` | The alerts: `BackupStale` (no good backup for 26 hours, or no data), `SrvDiskAlmostFull` (`/srv` above 80%), `HighSwapUse` (swap above 50% for 30 minutes) |
 | `grafana-nodeport.yaml` | Private NodePort 30300. Publish it: `sudo tailscale serve --bg --tcp 3000 tcp://127.0.0.1:30300` |
+| `pocket-id.sh` | Adds "Sign in with Pocket ID" to Grafana. Steps: [Connect Grafana](../../apps/pocket-id/README.md#connect-grafana) |
 | `prometheus-nodeport.yaml` | Private NodePort 30900. Publish it: `sudo tailscale serve --bg --tcp 9090 tcp://127.0.0.1:30900`. Prometheus has no login, so keep it on the tailnet only. |
 
 ## How the backup alert works

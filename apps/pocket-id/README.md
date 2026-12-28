@@ -60,6 +60,22 @@ That is fine for family accounts. Do not give strangers an account.
 
 To undo it: `occ app:disable user_oidc` and `occ config:system:delete allow_local_remote_servers`.
 
+## Connect Grafana
+
+Only for admins. Grafana lets in people from the Pocket ID group `admins` and refuses everyone else.
+
+1. In Pocket ID, open **Administration → User Groups** and add a group with the name `admins` (small letters). Add yourself to it.
+2. Add a client called `Grafana` (not public), with this callback URL, and give the group `admins` access:
+
+   ```text
+   https://grafana.<tailnet>.ts.net/login/generic_oauth
+   ```
+
+3. On the server: `APPLY=1 ./platform/monitoring/pocket-id.sh`. It asks for the client ID and secret.
+   Commit the new file `secrets/grafana-pocket-id.enc.yaml`.
+
+Password login stays on. To undo it: `kubectl -n monitoring delete secret grafana-pocket-id`, then restart Grafana.
+
 ## Homarr
 
 Not connected. Homarr only accepts the public address, which the server cannot reach. It stays signed in for a year instead.
