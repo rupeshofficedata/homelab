@@ -26,10 +26,12 @@ spec:
             capabilities: {drop: [ALL]}
           resources:
             requests: {cpu: 50m, memory: 256Mi}
-            limits: {memory: 2Gi}      # each Cloudflare check opens a Chrome; 1Gi ran out when several sites were searched at once
+            limits: {memory: 3Gi}      # each Cloudflare check opens a Chrome; four at once filled 2Gi
           volumeMounts:
             - {name: shm, mountPath: /dev/shm}   # Chrome needs more shared memory than the default 64 MB
           readinessProbe: {tcpSocket: {port: 8191}, periodSeconds: 10}
+          # Out of memory, it hangs and keeps the SSD busy, which slows every app. Restart it after 90 seconds.
+          livenessProbe: {httpGet: {path: /health, port: 8191}, initialDelaySeconds: 60, periodSeconds: 30, timeoutSeconds: 10, failureThreshold: 3}
       volumes:
         - name: shm
           emptyDir: {medium: Memory, sizeLimit: 256Mi}
