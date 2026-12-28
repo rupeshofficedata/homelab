@@ -25,7 +25,7 @@ create_secret_file "$SECRET_FILE" restic_secret
 
 # 2. The nightly job runs with nobody logged in, so it needs the password in a file.
 #    The file is readable by root only and is not inside the repo.
-run sudo install -d -m 700 /etc/homelab
+run sudo install -d -m 755 /etc/homelab   # other jobs read their own file here; each secret file is private itself
 if [[ $APPLY == 1 ]]; then
   sops -d --extract '["stringData"]["password"]' "$SECRET_FILE" | sudo install -m 600 /dev/stdin "$PASSWORD_FILE"
 fi
