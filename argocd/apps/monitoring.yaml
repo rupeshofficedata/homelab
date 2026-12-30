@@ -1,4 +1,4 @@
-# Prometheus + Grafana (kube-prometheus-stack) + our alert rules and Grafana entry point.
+# Prometheus + Grafana (kube-prometheus-stack) + our alert rules, Grafana entry point and dashboards.
 # ServerSideApply is required: the chart's CRDs are too large for client-side apply.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -21,7 +21,7 @@ spec:
     - repoURL: https://github.com/rupeshofficedata/homelab.git
       targetRevision: main
       path: platform/monitoring
-      directory: {include: "{rules,grafana-nodeport,prometheus-nodeport}.yaml"}
+      directory: {include: "{rules,grafana-nodeport,prometheus-nodeport,dashboard-gpu}.yaml"}
   syncPolicy:
     automated: {prune: true, selfHeal: true}
     syncOptions: [CreateNamespace=true, ServerSideApply=true]
