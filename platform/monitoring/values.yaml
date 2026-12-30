@@ -58,8 +58,8 @@ grafana:
     GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_STRICT: "true"
     GF_AUTH_GENERIC_OAUTH_ALLOW_ASSIGN_GRAFANA_ADMIN: "true"
   resources:
-    requests: {cpu: 50m, memory: 150Mi}
-    limits: {memory: 400Mi}
+    requests: {cpu: 50m, memory: 256Mi}
+    limits: {memory: 768Mi}   # 400Mi OOM-killed on sign-in (2026-12-30); ~330Mi at rest
 
 prometheus-node-exporter:
   # Chart default is hostNetwork: true, which listens on every host interface
