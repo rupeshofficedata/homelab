@@ -1,0 +1,14 @@
+# Write GPU and Immich AI numbers for Grafana: see platform/gpu-metrics/README.md.
+# Installed by platform/gpu-metrics/install.sh. Runs as root: intel_gpu_top, crictl and reading
+# other users' /proc/PID/cgroup need it.
+[Unit]
+Description=Write GPU and Immich AI metrics for Prometheus
+After=k3s.service
+
+[Service]
+Type=oneshot
+Environment=KUBECONFIG=/home/rupesh/.kube/homelab
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/local/bin/homelab-gpu-metrics
+Nice=10
+TimeoutStartSec=50s
